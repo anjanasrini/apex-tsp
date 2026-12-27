@@ -1,0 +1,29 @@
+# Compiled C++ binaries
+geaxm2
+tsp7
+hk
+alpha
+tunnel
+hk_xray
+alpha_edges
+mincut_sep
+
+# Python & OS artifacts
+__pycache__/
+*.pyc
+.DS_Store
+
+# LaTeX intermediates
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# Temporary solver outputs
+*.ck
+*.cand
+*.pi
+*.tmp
