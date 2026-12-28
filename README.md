@@ -1,8 +1,11 @@
 # APEX-TSP
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25716217.svg)](https://doi.org/10.5281/zenodo.25716217) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 **Regime-Adaptive Phase-Gated Edge Assembly Crossover and Exact Sparse-MILP Recombination Across Two Orders of Magnitude (1K–100K Cities)**
 
 **Authors:** Anjana Srinivas, Gemini Neon  
+**DOI (Zenodo):** [https://doi.org/10.5281/zenodo.25716217](https://doi.org/10.5281/zenodo.25716217)  
 **Preprint:** [alphaXiv (`2612.apex-tsp`)](https://www.alphaxiv.org/abs/2612.apex-tsp) · [PDF (`APEX_TSP_PAPER.pdf`)](APEX_TSP_PAPER.pdf) · [Markdown (`APEX_TSP_PAPER.md`)](APEX_TSP_PAPER.md) · [LaTeX (`APEX_TSP_PAPER.tex`)](APEX_TSP_PAPER.tex) · [Word (`APEX_TSP_PAPER.docx`)](APEX_TSP_PAPER.docx)  
 **License:** [MIT License](LICENSE)
 
@@ -83,7 +86,8 @@ python3 verify_any.py <instance.tsp> <out.tour>
   author = {Anjana Srinivas and Gemini Neon},
   year   = {2026},
   month  = {December},
+  doi    = {10.5281/zenodo.25716217},
   note   = {alphaXiv:2612.apex-tsp},
-  url    = {https://www.alphaxiv.org/abs/2612.apex-tsp}
+  url    = {https://doi.org/10.5281/zenodo.25716217}
 }
 ```

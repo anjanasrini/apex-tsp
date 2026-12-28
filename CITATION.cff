@@ -1,0 +1,36 @@
+cff-version: 1.2.0
+message: "If you use APEX-TSP, our verified tours, or our ablation benchmarks in your research, please cite this work."
+type: software
+title: "APEX-TSP: Regime-Adaptive Phase-Gated Edge Assembly Crossover and Exact Sparse-MILP Recombination Across Two Orders of Magnitude (1K–100K Cities)"
+version: "1.0.0"
+date-released: "2026-12-27"
+doi: "10.5281/zenodo.25716217"
+license: MIT
+repository-code: "https://github.com/anjanasrini/apex-tsp"
+url: "https://www.alphaxiv.org/abs/2612.apex-tsp"
+authors:
+  - family-names: Srinivas
+    given-names: Anjana
+  - name: "Gemini Neon"
+keywords:
+  - traveling-salesman-problem
+  - tsp
+  - edge-assembly-crossover
+  - eax
+  - milp
+  - highs
+  - lin-kernighan
+  - combinatorial-optimization
+  - mona-lisa-100k
+  - tsplib
+preferred-citation:
+  type: article
+  title: "APEX-TSP: Regime-Adaptive Phase-Gated Edge Assembly Crossover and Exact Sparse-MILP Recombination Across Two Orders of Magnitude (1K–100K Cities)"
+  authors:
+    - family-names: Srinivas
+      given-names: Anjana
+    - name: "Gemini Neon"
+  year: 2026
+  month: 12
+  doi: "10.5281/zenodo.25716217"
+  url: "https://www.alphaxiv.org/abs/2612.apex-tsp"
