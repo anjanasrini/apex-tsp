@@ -1,12 +1,12 @@
 # APEX-TSP (v2.0)
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25716217.svg)](https://doi.org/10.5281/zenodo.25716217) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25840135.svg)](https://doi.org/10.5281/zenodo.25840135) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **Regime-Adaptive Phase-Gated Edge Assembly Crossover and Exact Sparse-MILP Recombination Across Two Orders of Magnitude (1K–100K Cities)**
 
 **Authors:** Anjana Srinivas, Gemini Neon  
-**DOI (Zenodo):** [https://doi.org/10.5281/zenodo.25716217](https://doi.org/10.5281/zenodo.25716217)  
-**Preprint:** [PDF (`APEX_TSP_PAPER.pdf`)](APEX_TSP_PAPER.pdf) · [Markdown (`APEX_TSP_PAPER.md`)](APEX_TSP_PAPER.md) · [LaTeX (`APEX_TSP_PAPER.tex`)](APEX_TSP_PAPER.tex) · [Word (`APEX_TSP_PAPER.docx`)](APEX_TSP_PAPER.docx)  
+**DOI (Zenodo v2.0.0):** [https://doi.org/10.5281/zenodo.25840135](https://doi.org/10.5281/zenodo.25840135) (Concept DOI — all versions: [10.5281/zenodo.25716216](https://doi.org/10.5281/zenodo.25716216))  
+**Preprint:** [alphaXiv (`2612.apex-tsp`)](https://www.alphaxiv.org/abs/2612.apex-tsp) · [PDF (`APEX_TSP_PAPER.pdf`)](APEX_TSP_PAPER.pdf) · [Markdown (`APEX_TSP_PAPER.md`)](APEX_TSP_PAPER.md) · [LaTeX (`APEX_TSP_PAPER.tex`)](APEX_TSP_PAPER.tex) · [Word (`APEX_TSP_PAPER.docx`)](APEX_TSP_PAPER.docx)  
 **License:** [MIT License](LICENSE)
 
 ---
@@ -92,7 +92,7 @@ python3 verify_any.py <instance.tsp> <out.tour>
   year    = {2026},
   month   = {December},
   version = {2.0.0},
-  doi     = {10.5281/zenodo.25716217},
-  url     = {https://doi.org/10.5281/zenodo.25716217}
+  doi     = {10.5281/zenodo.25840135},
+  url     = {https://doi.org/10.5281/zenodo.25840135}
 }
 ```

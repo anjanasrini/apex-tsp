@@ -4,7 +4,7 @@ type: software
 title: "APEX-TSP: Regime-Adaptive Phase-Gated Edge Assembly Crossover and Exact Sparse-MILP Recombination Across Two Orders of Magnitude (1K–100K Cities)"
 version: "2.0.0"
 date-released: "2026-12-31"
-doi: "10.5281/zenodo.25716217"
+doi: "10.5281/zenodo.25840135"
 license: MIT
 repository-code: "https://github.com/anjanasrini/apex-tsp"
 authors:
@@ -32,4 +32,4 @@ preferred-citation:
     - name: "Gemini Neon"
   year: 2026
   month: 12
-  doi: "10.5281/zenodo.25716217"
+  doi: "10.5281/zenodo.25840135"
