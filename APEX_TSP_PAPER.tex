@@ -10,12 +10,14 @@
 \usepackage{tabularx}
 \usepackage{array}
 \usepackage{graphicx}
+\graphicspath{{./}{figures/}}
 \usepackage{xcolor}
 \usepackage{hyperref}
 \usepackage{listings}
 \usepackage{enumitem}
 \usepackage{caption}
 \usepackage{fancyhdr}
+\usepackage[section]{placeins}
 
 \definecolor{navy}{HTML}{1B365D}
 \definecolor{slate}{HTML}{334155}
@@ -70,7 +72,7 @@
 \thispagestyle{plain}
 
 \begin{abstract}
-\noindent Solving symmetric 2D Traveling Salesman Problem (TSP) instances near or at proven optimality across widely varying scales ($1{,}000$ to $100{,}000+$ cities), domains (geographic, stipple art, rectilinear VLSI), and distance metrics (\code{EUC\_2D} vs.\ \code{CEIL\_2D}) exposes four structural failure modes: initialization regime inversion across problem scales, a sharp speed-versus-depth tradeoff in Stage-2 Edge Assembly Crossover (EAX), coordinate-scale and rectilinear-degeneracy sensitivity, and flat integer-grid rounding plateaus. We present \textbf{APEX-TSP}, an open-source C++/Python solver (requiring no commercial MIP solver and no Concorde library) that resolves these failure modes through five empirically validated mechanisms: (1) an automatic regime router separating small/medium instances ($N \le 10{,}000$) from large-scale frontier instances ($N > 10{,}000$); (2) zero-peeking scale-invariant parameter calibration derived from Stage-1 average edge length; (3) \textbf{\code{SMART=7}}, an adaptive two-phase Stage-2 EAX gate transitioning from rapid tabu E-set descent (\code{SMART=2}) to multi-geometry 1D circular-interval and junction-repair EAX (\code{SMART=6 + REPAIR\_POL}); (4) a degeneracy-aware contracted-multigraph HiGHS MILP tour merger paired with Chv\'atal--Gomory 2-matching blossom cuts for large-scale optimality verification; and (5) \textbf{\code{SUBINT}} lexicographic sub-integer tie-breaking funnels for escaping \code{EUC\_2D} rounding plateaus. On a single 6-core desktop (Intel i5-9600K), APEX-TSP sweeps \textbf{4/4 proven global optima ($0.0000\%$ gap)} on \code{pr1002}, \code{pcb3038}, \code{fnl4461}, and \code{rl5934} in $3\text{s}$--$18\text{s}$, cuts optimality gaps \textbf{$2.0$--$2.4\times$} over vanilla EAX and \textbf{$9.6$--$12.8\times$} over 6-core LKH-3 at identical wall-clock budgets on \code{d18512} and \code{pla33810}, achieves \textbf{$+0.00506\%$} ($142{,}389{,}843$) in a blind zero-shot transfer on \code{pla85900} (\code{CEIL\_2D}), independently \textbf{ties Yuichi Nagata's 17-year-old \code{mona-lisa100K} world record ($5{,}757{,}191$)} across $46+$ verified basins ($5{,}757{,}198$ raw from scratch at \code{POP=900}), and proves exact optimality of $5{,}757{,}191$ over $57{,}018$ branch vertices / $91{,}647$ edges ($\alpha \le 0.10$, $97.12\%$ of the tour) in $574.6\text{s}$ using open-source HiGHS.
+\noindent Solving symmetric 2D Traveling Salesman Problem (TSP) instances near or at proven optimality across widely varying scales ($1{,}000$ to $100{,}000+$ cities), domains (geographic, stipple art, rectilinear VLSI microchips), and distance metrics (\code{EUC\_2D} vs.\ \code{CEIL\_2D}) exposes four structural failure modes: initialization regime inversion across problem scales, a sharp speed-versus-depth tradeoff in Stage-2 Edge Assembly Crossover (EAX), coordinate-scale and rectilinear-degeneracy sensitivity, and flat integer-grid rounding plateaus. We present \textbf{APEX-TSP}, an open-source C++/Python solver (requiring no commercial MIP solver and no Concorde library) that resolves these failure modes through five empirically validated mechanisms: (1) an automatic regime router separating small/medium instances ($N \le 10{,}000$) from large-scale frontier instances ($N > 10{,}000$) with budget-safe adaptive scheduling; (2) zero-peeking scale-invariant parameter calibration derived from Stage-1 average edge length with small-scale integer floors; (3) \textbf{\code{SMART=7}}, an adaptive two-phase Stage-2 EAX gate transitioning from rapid tabu E-set descent (\code{SMART=2}) to multi-geometry 1D circular-interval and junction-repair EAX (\code{SMART=6 + REPAIR\_POL}); (4) a degeneracy-aware contracted-multigraph HiGHS MILP tour merger paired with Chv\'atal--Gomory 2-matching blossom cuts (\code{tools/edge\_set\_ilp.py}) for large-scale restricted-subgraph optimality verification; and (5) \textbf{\code{SUBINT}} lexicographic sub-integer tie-breaking funnels for escaping \code{EUC\_2D} rounding plateaus. On a single 6-core desktop (Intel i5-9600K), cold-start \textbf{APEX-TSP v1.2} achieves \textbf{$0.0140\%$ mean gap} (to proven optimum on 37/42 instances and open best-known solution on 5/42), \textbf{$0.0044\%$ median gap}, \textbf{$0.0695\%$ worst-case max gap}, and \textbf{$0/42$ severe budget overruns ($>10\%$; 1 minor $+9.4\%$ overrun on \code{u2319})} across \textbf{42 benchmarks} spanning four domains---all 33 symmetric 2D (\code{EUC\_2D}/\code{CEIL\_2D}) TSPLIB instances with $N \ge 1{,}000$ ($15/26$ exact small/medium global optima, $0.0127\%$ mean), 3 National TSPs (\code{sw24978}, \code{bm33708}, \code{ch71009}; $0.0179\%$ mean), and 6 University of Bonn VLSI microchips (\code{dga9698}--\code{fna52057}; $0.0191\%$ mean, $+1$ unit on \code{xvb13584})---across a \textbf{$6{,}600\times$ edge-length dynamic range} with zero per-instance tuning. In controlled equal-wall-clock ablations on \code{d18512} and \code{pla33810}, seeding EAX with our internal 5-opt Lin--Kernighan engine (\code{tsp7}) cuts gaps \textbf{$1.57\times$--$2.38\times$} (\code{SMART=2}) and \textbf{$1.52\times$--$1.92\times$} (\code{SMART=6 + RPOL}) over vanilla \code{2-opt+Or-opt} EAX, and \textbf{$9.6\times$--$10.5\times$} (\code{SMART=2}, up to \textbf{$12.8\times$} with \code{SMART=6 + RPOL}) over 6-core standalone \code{tsp7}; on \code{pla85900} (\code{CEIL\_2D}), blind zero-shot \code{POP=300} reaches \textbf{$+0.00506\%$} ($142{,}389{,}843$); and on \code{mona-lisa100K}, APEX-TSP independently \textbf{ties Yuichi Nagata's 17-year-old world record ($5{,}757{,}191$)} across $46+$ verified basins ($5{,}757{,}198$ raw from scratch at \code{POP=900}) and proves \textbf{exact restricted-subgraph optimality} of $5{,}757{,}191$ over $57{,}018$ branch vertices / $91{,}647$ edges ($\alpha \le 0.10$ union incumbent tour) in $574.6\text{s}$ using open-source HiGHS.
 \end{abstract}
 
 \vspace{4pt}
@@ -79,75 +81,75 @@
 \small
 \textbf{\textcolor{navy}{Verified Headline Results (Single 6-Core Desktop, Intel i5-9600K, Open-Source Stack Only):}}
 \begin{itemize}[leftmargin=1.4em,itemsep=2pt,topsep=3pt,parsep=0pt]
-    \item \textbf{Mona Lisa 100K (\code{mona-lisa100K}, \code{EUC\_2D}):} Tied Yuichi Nagata's 2009 world record (\textbf{5,757,191}) across $46+$ distinct verified basins; reached \textbf{5,757,198 raw ($+0.00012\%$)} from scratch in a single \code{POP=900} run; proved exact optimality over \textbf{57,018 branch vertices / 91,647 edges} ($\alpha \le 0.10$) in $574.6\text{s}$ via Blossom-strengthened HiGHS MILP.
-    \item \textbf{Bell Labs VLSI \code{pla85900} (85,900 cities, \code{CEIL\_2D}):} Blind zero-shot transfer achieved \textbf{142,389,843} ($+0.00506\%$, $\approx 4.3$ average edge lengths above Concorde's 136-CPU-year optimum $142{,}382{,}641$) with zero instance-specific tuning.
-    \item \textbf{Small \& Medium TSPLIB (1,002--5,934 cities):} Cold-start APEX-TSP swept \textbf{4/4 proven global optima ($0.0000\%$)} on \code{pr1002}, \code{pcb3038} ($11.6\text{s}$), \code{fnl4461} ($9.5\text{s}$), and \code{rl5934} ($14.2\text{s}$), beating 6-core LKH-3 by \textbf{$39\times$--$63\times$}.
-    \item \textbf{Large Equal-Clock Ablations (18.5K--33.8K cities):} Unified \code{apex\_tsp.py} reached \textbf{645,281 ($+0.00666\%$)} on \code{d18512} in $109.1\text{s}$ cold start; controlled ablations show \textbf{$2.0$--$2.4\times$} tighter gaps than vanilla EAX and \textbf{$9.6$--$12.8\times$} tighter gaps than 6-core LKH-3 at equal wall-clock.
+    \item \textbf{42-Instance Cross-Domain Cold-Start Suite (Zero Tuning, $44.2\text{ min}$ Total):} Across \textbf{all 33 symmetric 2D TSPLIB ($N \ge 1{,}000$)} + \textbf{3 National TSPs ($25\text{K}$--$71\text{K}$)} + \textbf{6 Bonn VLSI Microchips ($9.7\text{K}$--$52.1\text{K}$)}, \code{apex\_tsp.py} v1.2 achieved \textbf{$0.0140\%$ mean gap} (37/42 vs.\ proven optimum, 5/42 vs.\ open BKS), \textbf{$0.0044\%$ median gap}, \textbf{$0.0695\%$ max gap}, and \textbf{$0/42$ severe ($>10\%$) budget overruns} (1 minor $+9.4\%$ overrun on \code{u2319}) across a \textbf{$6{,}600\times$ edge-length scale range}.
+    \item \textbf{Mona Lisa 100K (\code{mona-lisa100K}, \code{EUC\_2D}):} Tied Yuichi Nagata's 2009 world record (\textbf{5,757,191}) across $46+$ verified basins; reached \textbf{5,757,198 raw ($+0.00012\%$)} from scratch in a single \code{POP=900} run ($\approx 11.4\text{h}$ EAX); proved \textbf{exact restricted-subgraph optimality} over \textbf{57,018 branch vertices / 91,647 edges} ($\alpha \le 0.10$ union incumbent tour) in $574.6\text{s}$ via Blossom-strengthened HiGHS MILP (\code{tools/edge\_set\_ilp.py}).
+    \item \textbf{VLSI Microchips (9 Real Chip Layouts, $7.4\text{K}$--$85.9\text{K}$):} Blind zero-shot \code{POP=300} ($\approx 10.6\text{h}$) on Bell Labs \code{pla85900} (\code{CEIL\_2D}) reached \textbf{142,389,843 ($+0.00506\%$)} vs.\ Concorde's proven optimum ($142{,}382{,}641$)~\cite{applegate2009}; across 6 Bonn VLSI chips (\code{dga9698}--\code{fna52057}), cold-start v1.2 averaged \textbf{$+0.0191\%$} (\textbf{$+1$ unit / $+0.0027\%$} on \code{xvb13584} in $99.3\text{s}$).
+    \item \textbf{Controlled Equal-Clock Ablations ($1\text{K}$--$100\text{K}$):} On $1\text{K}$--$6\text{K}$, \code{2-opt+Or-opt} EAX (\code{S2}) beats 6-core standalone \code{tsp7} by \textbf{$27\times$--$55\times$} and \code{tsp7}-seeded EAX by \textbf{$3.9\times$--$62\times$}; on \code{d18512}/\code{pla33810}, \code{tsp7}-seeded EAX cuts gaps \textbf{$1.57\times$--$2.38\times$} (\code{S2}) / \textbf{$1.52\times$--$1.92\times$} (\code{S6+RPOL}) vs.\ vanilla EAX and \textbf{$9.6\times$--$10.5\times$} (\code{S2}, up to \textbf{$12.8\times$} with \code{S6+RPOL}) vs.\ 6-core \code{tsp7}; on paired $300\text{s}$ Stage-2 forks, \code{SMART=7} matches \code{SMART=6+RPOL} on \code{pla85900} ($2/2$ seeds) while gaining \textbf{$2.5\times$} more on \code{mona-lisa100K}.
 \end{itemize}
 }}
 
 \section{Introduction and Positioning}
 
-The Symmetric 2D Traveling Salesman Problem (TSP) has been advanced over five decades by four foundational pillars: \textbf{Held--Karp 1-tree Lagrangean duals and $\alpha$-nearness sparsification}~\cite{held1970,helsgaun2000}, \textbf{Lin--Kernighan--Helsgaun sequential $k$-opt with non-sequential patching}~\cite{lin1973,helsgaun2009,helsgaun2017}, \textbf{entropy-preserving Edge Assembly Crossover (EAX)}~\cite{nagata1997,nagata2013}, and \textbf{exact branch-and-cut tour merging}~\cite{cook2003,applegate2006}.
+The Symmetric 2D Traveling Salesman Problem (TSP) has been advanced over five decades by four foundational pillars: \textbf{Held--Karp 1-tree Lagrangean duals and $\alpha$-nearness sparsification}~\cite{held1970,helsgaun2000}, \textbf{chained and Helsgaun Lin--Kernighan sequential $k$-opt with non-sequential patching}~\cite{lin1973,applegate2003,helsgaun2009,helsgaun2017}, \textbf{entropy-preserving Edge Assembly Crossover (EAX)}~\cite{nagata1997,nagata2013}, and \textbf{exact branch-and-cut tour merging}~\cite{cook2003,applegate2006}.
 
 In practice, however, researchers seeking near-record or optimal tours across varying problem scales ($1{,}000$ to $100{,}000+$ cities), geometric domains (geographic, stipple art, rectilinear VLSI layouts), and metrics (\code{EUC\_2D} vs.\ \code{CEIL\_2D}) encounter four sharp operational failure modes:
 \begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
-    \item \textbf{Initialization Regime Inversion:} Standard \code{2-opt + Or-opt} EAX dominates at small scale ($N \le 10\text{K}$), yet starves above $N = 50\text{K}$ (where $O(n)$ Or-opt becomes prohibitive and bare 2-opt starts $+5\%$--$7\%$ above optimal). Conversely, seeding EAX with LKH-3 at small scale ($N \le 6\text{K}$) \emph{degrades} solution quality $5$--$50\times$ by consuming startup time and collapsing initial diversity.
+    \item \textbf{Initialization Regime Inversion:} Standard \code{2-opt + Or-opt} EAX dominates at small scale ($N \le 10\text{K}$), yet starves above $N = 50\text{K}$ (where $O(n)$ Or-opt becomes prohibitive and bare 2-opt starts $+5\%$--$7\%$ above optimal). Conversely, seeding EAX with our internal 5-opt Lin--Kernighan engine (\code{tsp7}) at small scale ($N \le 6\text{K}$) \emph{degrades} solution quality $3.9\times$--$62\times$ by consuming startup time and collapsing initial diversity.
     \item \textbf{Stage-2 Speed-vs-Depth Dilemma:} Rich multi-geometry E-set constructors achieve $>2\times$ larger tour improvement per generation and deeper converged asymptotes, but run $\approx 6.5\times$ slower per generation than lightweight tabu E-sets---causing them to lose under tight wall-clock limits.
-    \item \textbf{Hidden Scale and Degeneracy Traps:} Hyperparameters tuned on one coordinate scale ($\bar{e} \approx 57$ on Mona Lisa) silently misbehave on $28\times$-scaled VLSI layouts ($\bar{e} \approx 1{,}658$ on \code{pla85900}), while massive rectilinear parallel-rail degeneracy ($75{,}520$ tied edges on \code{pla85900}) causes naive exact tour-merging MILPs to stall.
+    \item \textbf{Hidden Scale and Degeneracy Traps:} Hyperparameters tuned on one coordinate scale ($\bar{e} \approx 57.6$ on Mona Lisa) silently misbehave on fine VLSI grids ($\bar{e} \approx 2.8$ on Bonn chips) or $28\times$-scaled layouts ($\bar{e} \approx 1{,}658$ on \code{pla85900}), while massive rectilinear parallel-rail degeneracy ($75{,}520$ tied edges on \code{pla85900}) causes naive exact tour-merging MILPs to stall.
     \item \textbf{Integer-Grid Rounding Plateaus:} On \code{EUC\_2D} integer grids, near-optimal solutions form vast flat iso-length plateaus ($7{,}169$ varying edges tied at $5{,}757{,}191$ on Mona Lisa) driven by thousands of units of integer-rounding arbitrage ($-2{,}808$ units below continuous Euclidean length).
 \end{enumerate}
 
-\textbf{APEX-TSP} (\emph{Adaptive Phase-gated EAX + Exact-MILP TSP}) resolves all four failure modes in a self-contained open-source C++/Python solver requiring neither commercial MIP solvers nor Concorde. Rather than claiming a new mathematical paradigm, we contribute a \textbf{principled, empirically calibrated synthesis} featuring five innovations validated via controlled equal-wall-clock ablations:
+\textbf{APEX-TSP} (\emph{Adaptive Phase-gated EAX + Exact-MILP TSP}) resolves all four failure modes in a self-contained open-source C++/Python solver requiring neither commercial MIP solvers nor Concorde. Rather than claiming a new mathematical paradigm, we contribute a \textbf{principled, empirically calibrated synthesis} featuring five mechanisms validated via controlled equal-wall-clock ablations and a 42-instance cross-domain suite:
 \begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
-    \item \textbf{Empirically Derived Regime Router ($N \le 10\text{K}$ vs.\ $N > 10\text{K}$):} Automatic switching between zero-overhead C++ \code{2-opt+Or-opt} EAX and Held--Karp (\code{KQ=2}) + full-$N$ 5-opt LKH-3 seeded EAX.
-    \item \textbf{Zero-Peeking Scale-Invariant Auto-Calibration:} Computing all energy slacks, repair windows, and LKH-3 pruning tolerances purely from Stage-1 average edge length ($\bar{e} = L_{\text{init}}/N$), enabling blind cross-domain/cross-metric (\code{EUC\_2D} $\to$ \code{CEIL\_2D}) transfer.
+    \item \textbf{Empirically Bracketed Regime Router ($N \le 10\text{K}$ vs.\ $N > 10\text{K}$) with Budget-Safe Scheduling:} Automatic switching (bracketed between our $6\text{K}$ and $18.5\text{K}$ ablations) between zero-overhead C++ \code{2-opt+Or-opt} EAX and Held--Karp (\code{KQ=2}) + full-$N$ 5-opt internal LK (\code{tsp7}) seeded EAX.
+    \item \textbf{Zero-Peeking Scale-Invariant Auto-Calibration with Integer Floors:} Computing all energy slacks, repair windows, and LK pruning tolerances purely from Stage-1 average edge length ($\bar{e} = L_{\text{init}}/N$) with hard minimum floors for fine grids, enabling blind transfer across a $6{,}600\times$ edge-length range (\code{EUC\_2D} and \code{CEIL\_2D}).
     \item \textbf{\code{SMART=7} Two-Phase Adaptive Stage-2 EAX Gate:} Combines rapid \code{SMART=2} descent with automatic promotion to \code{SMART=6 + REPAIR\_POL} (1D \code{atan2} circular-interval E-sets, sideways subtour absorption, complement-flips, and junction-only repair polish) once \code{SMART=2} stalls.
-    \item \textbf{Degeneracy-Aware Contracted-Multigraph HiGHS MILP + Chv\'atal--Gomory Blossom Verification:} Automatic \code{branch\_M} detection switching between zero-freeze sparse DFJ tour merging and \code{FREEZE\_MAJ}, paired with Chv\'atal--Gomory 2-matching blossom cuts enabling exact optimality proofs over $57{,}018$ branch vertices in open-source HiGHS~\cite{huangfu2018,virtanen2020}.
+    \item \textbf{Degeneracy-Aware Contracted-Multigraph HiGHS MILP + Chv\'atal--Gomory Blossom Verification:} Automatic \code{branch\_M} detection switching between zero-freeze sparse DFJ tour merging (\code{tourmerge\_ilp.py}) and \code{FREEZE\_MAJ}, paired with Chv\'atal--Gomory 2-matching blossom cuts (\code{tools/edge\_set\_ilp.py}) enabling exact restricted-subgraph optimality proofs over $57{,}018$ branch vertices in open-source HiGHS~\cite{huangfu2018,virtanen2020}.
     \item \textbf{\code{SUBINT} Sub-Integer Rounding-Arbitrage Plateau Funnels:} Lexicographic sub-integer tie-breaking ($1000\,d_{\text{int}} \pm 10(s - d_{\text{int}})$) converting flat \code{EUC\_2D} plateaus into directed downhill funnels ($42\times$ wider continuous-geometry exploration at zero integer loss).
 \end{enumerate}
 
 \section{System Architecture}
 
-Figure~\ref{fig:arch} illustrates the complete end-to-end APEX-TSP pipeline. Every instance passes through a header inspector that determines $N$ and the TSPLIB distance metric (\code{EUC\_2D} or \code{CEIL\_2D}), routes to either Regime A ($N \le 10{,}000$) or Regime B ($N > 10{,}000$), and validates every candidate tour through an independent exact verifier (\code{verify\_any.py}) sharing no code with the C++ engines.
+Figure~\ref{fig:arch} illustrates the complete end-to-end APEX-TSP pipeline. Every instance passes through a header inspector that validates \code{EUC\_2D} or \code{CEIL\_2D} (explicitly rejecting unsupported TSPLIB metrics such as \code{GEO}, \code{ATT}, or \code{EXPLICIT}), routes to Regime A ($N \le 10{,}000$) or Regime B ($N > 10{,}000$), and validates every candidate tour before output (\code{verify\_tour} internally, plus standalone \code{verify\_any.py} sharing no C++ solver code).
 
-\begin{figure}[t]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=\textwidth]{apex_tsp_architecture.png}
-    \caption{APEX-TSP regime-adaptive architecture routing instances at $N = 10{,}000$ between the zero-overhead Small/Medium Fast Path (left) and the Held--Karp / LKH-3 / \code{SMART=7} / Degeneracy-Aware HiGHS MILP Large-Scale Frontier Path (right), terminating at a mandatory independent exact verifier gate.}
+    \caption{APEX-TSP regime-adaptive architecture routing instances at $N = 10{,}000$ between the zero-overhead Small/Medium Fast Path (left) and the Held--Karp / internal LK (\code{tsp7}) / \code{SMART=7} / Degeneracy-Aware HiGHS MILP Large-Scale Frontier Path (right), terminating at exact tour verification.}
     \label{fig:arch}
 \end{figure}
 
 \section{Core Algorithmic Mechanisms}
 
 \subsection{Regime-Adaptive Initialization and Held--Karp Quadrant Sparsification}
-For $N > 10{,}000$, Stage 0 runs self-calibrating Held--Karp 1-tree subgradient ascent (\code{UB=0}, target $\text{best}\cdot(1+\varepsilon)$) on a sparse graph combining $12$-nearest neighbors with \textbf{\code{KQ=2} quadrant nearest neighbors} (the two closest points in each of the four planar quadrants). Quadrant neighbors are essential on VLSI layouts (\code{pla33810}, \code{pla85900}) where empty routing channels isolate dense logic blocks and pure Euclidean $k$-NN omits cross-channel bridge edges. Binary-lifting path-maxima then extract the top-8 $\alpha$-nearness candidates per city in $O(N\log N)$. On \code{mona-lisa100K}, $\alpha$-top-6 covers \textbf{$99{,}998/100{,}000$ ($99.998\%$)} and $\alpha$-top-8 covers \textbf{$100{,}000/100{,}000$ ($100.000\%$)} of world-record edges.
+For $N > 10{,}000$, Stage 0 runs self-calibrating Held--Karp 1-tree subgradient ascent (\code{hk.cpp}, \code{UB=0}, target $\text{best}\cdot(1+\varepsilon)$) on a sparse graph combining $12$-nearest neighbors with \textbf{\code{KQ=2} quadrant nearest neighbors} (the two closest points in each of the four planar quadrants). Quadrant neighbors are essential on VLSI layouts (\code{pla33810}, \code{pla85900}) where empty routing channels isolate dense logic blocks and pure Euclidean $k$-NN omits cross-channel bridge edges. Binary-lifting path-maxima (\code{alpha.cpp}) then extract the top-8 $\alpha$-nearness candidates per city in $O(N\log N)$. On \code{mona-lisa100K}, $\alpha$-top-6 covers \textbf{$99{,}998/100{,}000$ ($99.998\%$)} and $\alpha$-top-8 covers \textbf{$100{,}000/100{,}000$ ($100.000\%$)} of world-record edges.
 
-Stage 1 constructs \code{POP} diverse starting permutations mixing \textbf{rotated/shifted 16-order Hilbert curves ($1/3$)} and \textbf{rotated serpentine strips ($2/3$)}, refining each via short unpartitioned full-$N$ LKH-3 (\code{KOPT=5}, \code{KCHAIN=4}, \code{KPATCHMAX=3}, \code{TAU0=0}, over the $\alpha$-graph). On \code{mona-lisa100K}, this starts the EAX population $\approx 25\times$ closer to optimal than bare 2-opt ($\text{avg} \approx 5{,}773{,}000$ vs.\ $6{,}135{,}000$) while preserving $\approx 23{,}500$ differing edges between initial tour pairs.
+Stage 1 constructs \code{POP} diverse starting permutations mixing \textbf{rotated/shifted 16-order Hilbert curves ($1/3$)} and \textbf{rotated serpentine strips ($2/3$)}, refining each via short unpartitioned full-$N$ runs of our clean-room internal Lin--Kernighan engine \textbf{\code{tsp7}} (sequential 5-opt moves with 3-way non-sequential patching inspired by Helsgaun~\cite{helsgaun2009}: \code{KOPT=5}, \code{KCHAIN=4}, \code{KPATCHMAX=3}, \code{TAU0=0}, over the $\alpha$-graph). On \code{mona-lisa100K}, this starts the EAX population $\approx 25\times$ closer to optimal than bare 2-opt ($\text{avg} \approx 5{,}773{,}000$ vs.\ $6{,}135{,}000$) while preserving $\approx 23{,}500$ differing edges between initial tour pairs.
 
-For $N \le 10{,}000$, APEX-TSP \textbf{deliberately skips Stages 0 and 1}. As shown in Section~\ref{sec:small_abl}, C++ OpenMP \code{2-opt + Or-opt} finishes in $<0.5\text{s}$ with maximal structural diversity, beating LKH-seeded EAX by $5$--$50\times$ under $3\text{s}$--$18\text{s}$ budgets.
+For $N \le 10{,}000$, APEX-TSP \textbf{deliberately skips Stages 0 and 1}. As shown in Section~\ref{sec:small_abl}, C++ OpenMP \code{2-opt + Or-opt} finishes in $<0.5\text{s}$ with maximal structural diversity, beating \code{tsp7}-seeded EAX by $3.9\times$--$62\times$ (\code{Vanilla\_S2}) under $3\text{s}$--$18\text{s}$ budgets.
 
-\subsection{Scale-Invariant Automatic Calibration}
-Let $\bar{e} = L_{\text{init}} / N$ denote the average edge length of the Stage-1 best tour (or $0.72\,L_{\text{SFC}}/N$ in Regime A). All distance-dimensioned solver tolerances are derived automatically with zero knowledge of the optimum:
+\subsection{Scale-Invariant Automatic Calibration with Small-Scale Integer Floors}
+Let $\bar{e} = L_{\text{init}} / N$ denote the average edge length of the best tour among the first $\min(20, \text{POP})$ Stage-1 tours (or $0.72\,L_{\text{SFC}}/N$ in Regime A and Stage-1 \code{SLACK}). All distance-dimensioned solver tolerances are derived automatically in \code{apex\_tsp.py} (\code{auto\_scale\_params}) with zero knowledge of the optimum:
 \begin{equation}
 \begin{aligned}
-\text{DESLACK} &= \lfloor 0.80\,\bar{e}\rfloor, &
-\text{ABORTMARGIN} &= \lfloor 1.40\,\bar{e}\rfloor, \\
-\text{REPAIR\_POL} &= \lfloor 0.35\,\bar{e}\rfloor, &
-\text{SLACK}_{\text{LKH}} &= \max\!\left(1,\, \lfloor 0.015\,\bar{e}\rfloor\right),
+\text{DESLACK} &= \max\!\bigl(8,\, \operatorname{round}(0.80\,\bar{e})\bigr), &
+\text{ABORTMARGIN}^* &= \max\!\bigl(16,\, \operatorname{round}(1.40\,\bar{e})\bigr), \\
+\text{REPAIR\_POL} &= \max\!\bigl(4,\, \operatorname{round}(0.35\,\bar{e})\bigr), &
+\text{SLACK}_{\text{LK}} &= \max\!\bigl(1,\, \operatorname{round}(0.015\,\bar{e})\bigr),
 \end{aligned}
 \end{equation}
-while the Stage-1 $\to$ Stage-2 spread threshold $\text{SWITCH} = 8 \times 10^{-6}$ is dimensionless ($(\text{avg}-\text{best})/\text{best}$). Transferring from \code{mona-lisa100K} ($\bar{e} = 57.6$, \code{EUC\_2D}) to \code{pla85900} ($\bar{e} = 1{,}658$, \code{CEIL\_2D}, a $28.8\times$ jump) required zero manual retuning.
+while the Stage-1 $\to$ Stage-2 spread threshold is dimensionless ($\text{SWITCH} = 8 \times 10^{-6}$ in \code{LARGE\_\allowbreak FRONTIER\_\allowbreak PATH}, $10^{-5}$ in \code{SMALL\_\allowbreak FAST\_\allowbreak PATH}). ($^*$\code{ABORTMARGIN} is computed for optional \code{MULTI > 1} batch mode in \code{geaxm2.cpp} and is inactive under APEX-TSP's default \code{MULTI=1} single-child selection.) The hard integer floors ($8, 16, 4, 1$) are critical on fine integer VLSI grids such as the University of Bonn microchip suite ($\bar{e} \approx 2.8$), where pure proportional scaling would round \code{REPAIR\_POL} to $0$ and disable junction repair. Paired with proportional scaling at large $\bar{e}$, Equation~(1) transfers blindly across a \textbf{$6{,}600\times$ edge-length range} from Bonn VLSI ($\bar{e} \approx 2.8$) through \code{mona-lisa100K} ($\bar{e} = 57.6$) and \code{pla85900} ($\bar{e} = 1{,}658$, \code{CEIL\_2D}) to \code{dsj1000} ($\bar{e} = 18{,}660$, \code{CEIL\_2D}).
 
 \subsection{Entropy-Preserving \texorpdfstring{\code{MULTI=1}}{MULTI=1} EAX, \texorpdfstring{\code{SMART=6}}{SMART=6}, and the \texorpdfstring{\code{SMART=7}}{SMART=7} Adaptive Gate}
-Following Nagata \& Kobayashi~\cite{nagata2013}, APEX-TSP strictly preserves \textbf{single-child-per-pair (\code{MULTI=1})} selection using the entropy-penalized gain ratio $E_{\text{dis}} = (-\Delta L)/(-\Delta H)$, preventing premature diversity collapse. Two subtle convergence bugs common in EAX implementations are eliminated: (i) \code{lastAvg} updates \emph{only} when the stall counter resets (preventing premature Stage-1 termination during slow monotonic descent), and (ii) under \code{ALLOW\_TIE=1}, convergence tracks exact varying edge count \code{varE} across population edge frequencies rather than halting whenever $\text{avg} - \text{best} < 0.5$.
+Following Nagata \& Kobayashi~\cite{nagata2013}, APEX-TSP strictly preserves \textbf{single-child-per-pair (\code{MULTI=1})} selection using the entropy-penalized gain ratio $E_{\text{dis}} = (-\Delta L)/(-\Delta H)$, preventing premature diversity collapse. Two subtle convergence bugs common in EAX implementations are eliminated in \code{geaxm2.cpp}: (i) \code{lastAvg} updates \emph{only} when the stall counter resets (preventing premature Stage-1 termination during slow monotonic descent), and (ii) under \code{ALLOW\_TIE=1}, convergence tracks exact varying edge count \code{varE} across population edge frequencies rather than halting whenever $\text{avg} - \text{best} < 0.5$.
 
 In Stage 2, our \textbf{\code{SMART=6}} E-set constructor blends five complementary operators:
 \begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
     \item \textbf{Sideways-Step \code{EAX-Block2} Subtour Absorption ($25\%$):} Iteratively adds AB-cycles straddling the smallest current subtour (up to 18 rounds, top-12 candidates), allowing up to 2 sideways steps ($\text{ns}_{\text{new}} = \text{ns}_{\text{cur}}$) with automatic revert to the best prefix.
     \item \textbf{1D Tour-Order Circular-Interval Blocks ($25\%$):} Maps each AB-cycle $c$ to its circular mean position along parent $A$,
     \begin{equation}
-        \bar{p}(c) = \frac{N}{2\pi}\operatorname{atan2}\!\left(\sum_{v \in c}\sin\frac{2\pi\,\text{pos}_A(v)}{N},\;\sum_{v \in c}\cos\frac{2\pi\,\text{pos}_A(v)}{N}\right),
+        \bar{p}(c) = \frac{N}{2\pi}\left(\operatorname{atan2}\!\left(\sum_{v \in c}\sin\frac{2\pi\,\text{pos}_A(v)}{N},\;\sum_{v \in c}\cos\frac{2\pi\,\text{pos}_A(v)}{N}\right) \bmod 2\pi\right),
     \end{equation}
     and selects contiguous circular intervals of AB-cycles. Unlike 2D spatial balls, a contiguous 1D tour interval induces only \textbf{2 arc cuts on parent $A$}, enabling full-canvas macro-swaps with minimal subtour fragmentation.
     \item \textbf{2D Spatial-Ball / Half-Plane Blocks + Boundary Absorption ($25\%$):} Up to 250 AB-cycles bounded by energy slack \code{DESLACK}.
@@ -155,21 +157,21 @@ In Stage 2, our \textbf{\code{SMART=6}} E-set constructor blends five complement
     \item \textbf{Complement-Flip ($\text{all}\setminus S$) and \code{EAX-Rand} ($10\%$):} Drops $1..\min(10, |C|/3)$ cycles and swaps the complement.
 \end{enumerate}
 
-For Stage-2 near-miss children ($2 \le \text{subtours} \le 16$, $\Delta L \in [-5, \text{REPAIR\_POL}]$), \textbf{\code{REPAIR\_POL}} runs ultra-local 2-opt + exact Or-opt-1 (3-opt) strictly on vertices incident to subtour-repair junctions ($<5\%$ overhead).
+For Stage-2 near-miss children ($2 \le \text{subtours} \le 16$, $\Delta L \in [-5, \text{REPAIR\_POL}]$), \textbf{\code{REPAIR\_POL}} runs ultra-local 2-opt + exact Or-opt-1 (3-opt) strictly on subtour-repair junction vertices and their 1-hop tour neighbors ($<5\%$ overhead).
 
-\textbf{The \code{SMART=7} Adaptive Two-Phase Gate:} Controlled Stage-2 forks (Section~\ref{sec:stage2_fork}) show that \code{SMART=6 + REPAIR\_POL} yields \textbf{$2.1\times$ larger improvement per generation} and deeper asymptotes, yet runs $\approx 6.5\times$ slower per generation than \code{SMART=2}. \textbf{\code{SMART=7}} resolves this tradeoff by running rapid \code{SMART=2} (\code{gRepairPol=0}) at Stage-2 entry until either $\text{stall} \ge \text{S2GATE\_STALL}$ (default 20 gens) or $72\%$ of the EAX clock has elapsed---at which point \code{varE} has already collapsed $50$--$80\%$, making automatic promotion to \textbf{Phase 2B (\code{SMART=6 + REPAIR\_POL})} both $3$--$5\times$ faster and deeply convergent.
+\textbf{The \code{SMART=7} Adaptive Two-Phase Gate:} Controlled Stage-2 forks (Section~\ref{sec:stage2_fork}, Table~\ref{tab:fork}) show that \code{SMART=6 + REPAIR\_POL} yields \textbf{$2.1\times$ larger improvement per generation} and deeper asymptotes, yet runs $\approx 6.5\times$ slower per generation than \code{SMART=2}. \textbf{\code{SMART=7}} resolves this tradeoff by running rapid \code{SMART=2} (\code{gRepairPol=0}) at Stage-2 entry until either $\text{stall} \ge \text{S2GATE\_STALL}$ (20 gens in \code{LARGE\_FRONTIER\_PATH}, 15 in \code{SMALL\_FAST\_PATH}) or $72\%$ of the EAX clock has elapsed---automatically promoting to \textbf{Phase 2B (\code{SMART=6 + REPAIR\_POL})} to break through \code{SMART=2} plateaus (empirically validated in Table~\ref{tab:fork}).
 
 \subsection{Degeneracy-Aware Exact HiGHS MILP and Chv\'atal--Gomory Blossom Proofs}
-Given distinct tours $T_0, \dots, T_k$, we form their edge union $E = \bigcup_j E(T_j)$ and \textbf{contract every maximal degree-2 chain} into a weighted meta-edge ($\text{lb}=1$ whenever a chain contains $\ge 1$ interior vertex), producing a compact multigraph over the \code{branch\_M} vertices of degree $\ge 3$. We solve the exact TSP on this multigraph via HiGHS (\code{scipy.optimize.milp}) with LP warmup, lazy Dantzig--Fulkerson--Johnson (DFJ) subtour elimination cuts, and automatic \code{presolve=False} fallback on HiGHS Status 8 numerical false-infeasibility.
+Given distinct tours $T_0, \dots, T_k$, \code{tourmerge\_ilp.py} forms their edge union $E = \bigcup_j E(T_j)$ and \textbf{contracts every maximal degree-2 chain} into a weighted meta-edge ($\text{lb}=1$ whenever a chain contains $\ge 1$ interior vertex), producing a compact multigraph over the \code{branch\_M} vertices of degree $\ge 3$. We solve the exact TSP on this multigraph via HiGHS (\code{scipy.optimize.milp}) with LP warmup, lazy Dantzig--Fulkerson--Johnson (DFJ) subtour elimination cuts, and automatic \code{presolve=False} fallback when SciPy returns \code{res.status == 2} (corresponding to HiGHS Status 8 numerical false-infeasibility).
 
 Two empirical guardrails make this reliable across domains:
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt]
     \item \textbf{Degeneracy Guard ($\text{branch\_M} > 14{,}000$):} On \code{EUC\_2D} art/geographic benchmarks, 3--4 tours yield $\text{branch\_M} \approx 4{,}000$--$7{,}000$ and solve to proven optimality in $1$--$15\text{s}$. On rectilinear VLSI grids (\code{pla33810}, \code{pla85900}), parallel-rail ties inflate \code{branch\_M} to $38{,}000+$; APEX-TSP detects this and automatically engages \code{FREEZE\_MAJ} to keep HiGHS in its fast solve regime.
-    \item \textbf{Sparse DFJ vs.\ Chv\'atal--Gomory 2-Matching Blossom Cuts:} For any vertex subset $H \subset V$ and odd-cardinality edge subset $T \subseteq \delta(H)$, summing $2x(E(H)) + x(T) \le 2|H|$ with $x(T) \le |T|$ and rounding down yields the universally valid Chv\'atal--Gomory rank-1 blossom inequality on any degree-2 multigraph:
+    \item \textbf{Sparse DFJ (\code{tourmerge\_ilp.py}) vs.\ Chv\'atal--Gomory 2-Matching Blossom Cuts (\code{tools/\allowbreak edge\_\allowbreak set\_\allowbreak ilp.py}):} For any vertex subset $H \subset V$ and odd-cardinality edge subset $T \subseteq \delta(H)$, summing $2x(E(H)) + x(T) \le 2|H|$ with $x(T) \le |T|$ and rounding down yields the universally valid Chv\'atal--Gomory rank-1 blossom inequality on any degree-2 multigraph:
     \begin{equation}
         x(E(H)) + x(T) \;\le\; |H| + \frac{|T| - 1}{2}.
     \end{equation}
-    We observed a sharp operational split: \textbf{pure sparse DFJ cuts} should be kept for tour-union MIPs (dense blossom rows slow MIP simplex $\approx 200\times$ on 6--12 tour unions), whereas \textbf{activating blossom cuts for global $\alpha$-threshold proofs} on fractional LP components lifted the LP bound by $+8{,}419$ units and allowed HiGHS to prove \textbf{exact global optimality of $5{,}757{,}191$ over $57{,}018$ branch vertices / $91{,}647$ edges ($\alpha \le 0.10$, $97.12\%$ of Mona Lisa 100K) in $574.6\text{s}$}.
+    We observed a sharp operational split: \textbf{pure sparse DFJ cuts} (\code{tourmerge\_ilp.py}) should be kept for tour-union MIPs (dense blossom rows slow MIP simplex $\approx 200\times$ on 6--12 tour unions), whereas \textbf{activating blossom cuts} (\code{tools/edge\_set\_ilp.py}) for restricted $\alpha$-threshold optimality proofs lifted the LP bound by $+8{,}419$ units and allowed HiGHS to prove \textbf{exact restricted-subgraph optimality of $5{,}757{,}191$ over $57{,}018$ branch vertices / $91{,}647$ edges ($\alpha \le 0.10$ edge set union incumbent tour) in $574.6\text{s}$}. Proving true global optimality over the complete graph $K_{100,000}$ remains open against Concorde's $5{,}757{,}084$ LP lower bound.
 \end{itemize}
 
 \subsection{\texorpdfstring{\code{SUBINT}}{SUBINT} Sub-Integer Rounding-Arbitrage Plateau Funnels (\texorpdfstring{\code{EUC\_2D}}{EUC\_2D})}
@@ -177,34 +179,25 @@ Measuring continuous Euclidean length $\sum \sqrt{\Delta x^2 + \Delta y^2}$ on M
 \begin{equation}
     D_{\text{sub}}(u, v) = 1000\,d_{\text{int}}(u, v) + \operatorname{round}\!\bigl(\beta\,(s(u, v) - d_{\text{int}}(u, v))\bigr), \quad \beta \in \{+10, -10\},
 \end{equation}
-converts every flat $\Delta d_{\text{int}} = 0$ plateau move into a strict downhill step under $E_{\text{dis}}$ without violating primary integer optimality ($|\Delta_{\text{tie}}| \le 5$ per edge out of $1000$). Running $\beta = +10$ (minimum continuous length) and $\beta = -10$ (maximum rounding harvest) drives populations to opposite geometric poles of the plateau for collision via exact MILP and 6-opt LKH-3.
+converts every flat $\Delta d_{\text{int}} = 0$ plateau move into a strict downhill step under $E_{\text{dis}}$ without violating primary integer optimality ($|\Delta_{\text{tie}}| \le 5$ per edge out of $1000$). Because \code{geaxm2.cpp} stores scaled edge weights in signed 32-bit \code{int}, \code{SUBSCALE=1000} applies to \code{EUC\_2D} instances with single-edge lengths $< 2.14 \times 10^6$.
+
+\subsection{Budget-Safe Adaptive Scheduling (\texorpdfstring{\code{v1.2}}{v1.2})}
+Full-suite stress testing across all 36 TSPLIB and National TSP instances exposed three wall-clock scheduling failure modes in our initial \code{v1.0} orchestrator, each cleanly resolved in \code{v1.2} (with timing constants calibrated to our 3.7 GHz Intel i5-9600K test machine):
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+    \item \textbf{Epoch-0-Aware Stage-1 \code{tsp7} Sizing ($N > 10{,}000$):} Because \code{tsp7} requires $\approx 1.1\text{s}$ to initialize at $N = 25\text{K}$ and $\approx 2.6\text{s}$ at $N = 71\text{K}$, blindly splitting tight budgets across 3 runs starved per-tour limits below Epoch-0 startup time---feeding raw $+35\%$--$43\%$ SFC tours into EAX on \code{sw24978}, \code{ch71009}, and \code{pla85900}. Enforcing $\text{lkh\_pt} = \min(16.0,\, 1.15\max(2.0,\, N/7500))$ and sizing both \code{POP} and \code{n\_runs} so Stage-1 \code{tsp7} always finishes Epoch 0 within $\approx 36\%$ of the run budget eliminated this failure completely ($497\times$--$1{,}205\times$ gap reduction across \code{sw24978}, \code{pla85900}, and \code{ch71009}; for $N > 120\text{K}$ the $16\text{s}$ cap should be lifted).
+    \item \textbf{Empirical \code{last\_dt} Small-Path Early Refill ($N \le 10{,}000$):} Computing initial \code{n\_runs} from $\min(3,\max(1,\lfloor (T - T_{\text{milp}})/\max(2.2, N/420)\rfloor))$ prevents starving medium runs (\code{fnl4461}, \code{pla7397}), while tracking each run's actual duration \code{last\_dt} refills leftover clock with up to 4 independent seeds followed by exact MILP.
+    \item \textbf{Strict MILP, Polish, and Tunnel Deadlines:} Bounding \code{tourmerge\_ilp.py} rounds and subprocess timeouts to \code{milp\_reserve} (and \code{./tunnel} to $\le 25\text{s}$, plus caps on \code{--polish} and \code{--subint} MILP) reduced severe wall-clock overruns ($>10\%$) from $11/36$ to \textbf{$0/42$} (with only 1 minor $+9.4\%$ overrun on \code{u2319}: $13.13\text{s}$ vs.\ $12\text{s}$ budget).
+\end{enumerate}
 
 \section{Experimental Evaluation and Controlled Ablations}
 
-All experiments ran on a single \textbf{6-core Intel Core i5-9600K @ 3.70 GHz (40 GB RAM, macOS x86\_64)} using \code{g++-16 -O3 -std=c++17 -march=native -fopenmp} and \code{Python 3.11} with SciPy 1.11.1 HiGHS on standard TSPLIB~\cite{reinelt1991} and Mona Lisa Challenge instances. Every reported tour was verified independently by \code{verify\_any.py} (exact permutation + TSPLIB \code{EUC\_2D}/\code{CEIL\_2D} arithmetic).
+All experiments ran on a single \textbf{6-core Intel Core i5-9600K @ 3.70 GHz (40 GB RAM, macOS x86\_64)} using \code{g++-16 -O3 -std=c++17 -march=native -fopenmp} and \code{Python 3.11} with SciPy 1.11.1 HiGHS on standard TSPLIB~\cite{reinelt1991}, UWaterloo National, Bonn VLSI~\cite{cooktsp}, and Mona Lisa Challenge instances. Every reported tour was verified independently by \code{verify\_any.py} (exact permutation + TSPLIB \code{EUC\_2D}/\code{CEIL\_2D} arithmetic).
 
-\subsection{End-to-End Unified \texorpdfstring{\code{apex\_tsp.py}}{apex\_tsp.py} Cold-Start Verification}
-Running the production CLI \code{apex\_tsp.py} cold from raw \code{.tsp} files with zero precomputed files and zero instance-specific tuning produced the results in Table~\ref{tab:e2e}.
-
-\begin{table}[!htbp]
-\centering
-\caption{End-to-end cold-start verification of unified \code{apex\_tsp.py} from raw \code{.tsp} inputs.}
-\label{tab:e2e}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}llccc@{}}
-\toprule
-\textbf{Benchmark ($N$, Metric, Opt)} & \textbf{Auto-Selected Regime} & \textbf{Wall-Clock} & \textbf{Verified Tour} & \textbf{Gap to Opt} \\
-\midrule
-\textbf{\code{pcb3038}} ($3{,}038$, \code{EUC\_2D}, $137{,}694$) & \code{SMALL\_FAST\_PATH} ($3\times$ \code{S7} + MILP) & \textbf{11.57s} & \textbf{137,694} & \textbf{0.0000\% OPT} \\
-\textbf{\code{rl5934}} ($5{,}934$, \code{EUC\_2D}, $556{,}045$) & \code{SMALL\_FAST\_PATH} ($3\times$ \code{S7} + MILP) & \textbf{14.21s} & \textbf{556,045} & \textbf{0.0000\% OPT} \\
-\textbf{\code{d18512}} ($18{,}512$, \code{EUC\_2D}, $645{,}238$) & \code{LARGE\_FRONTIER\_PATH} (HK+LKH+\code{S7}) & \textbf{109.12s} & \textbf{645,281} & \textbf{+0.00666\% (+43)} \\
-\bottomrule
-\end{tabular}}
-\end{table}
+\textbf{Baseline Scope Note:} Controlled ablations in Sections~\ref{sec:small_abl}--\ref{sec:stage2_fork} compare APEX-TSP components against our clean-room internal engines---6-core standalone \code{tsp7} (sequential 5/6-opt LK with patching) and \code{geaxm2 (SMART=2)}---rather than Keld Helsgaun's official LKH-3 binary or Yuichi Nagata's official GA-EAX binary. Head-to-head benchmarking against those official binaries is left to future work.
 
 \subsection{Small/Medium Cold-Start Ablation (\texorpdfstring{$1\text{K}$--$6\text{K}$}{1K-6K} Cities, \texorpdfstring{$3\text{s}$--$18\text{s}$}{3s-18s}, 5 Paired Seeds)}
 \label{sec:small_abl}
-Every method starts cold at $t = 0$ and pays all Held--Karp and LKH-3 initialization time inside $T_{\text{total}}$ (Table~\ref{tab:small}).
+Every method starts cold at $t = 0$ and pays all Held--Karp and \code{tsp7} initialization time inside $T_{\text{total}}$ (Table~\ref{tab:small}; raw log: \code{small\_results.json}).
 
 \begin{table}[!htbp]
 \centering
@@ -213,7 +206,7 @@ Every method starts cold at $t = 0$ and pays all Held--Karp and LKH-3 initializa
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
-\textbf{Instance ($N$, Opt, $T_{\text{total}}$)} & \textbf{\code{LKH3\_6x}} & \textbf{\code{Vanilla\_S2}} & \textbf{\code{Vanilla\_S6}} & \textbf{\code{LKH\_EAX\_S2}} & \textbf{\code{S6} Opt Hits} & \textbf{5-Tour HiGHS ILP} \\
+\textbf{Instance ($N$, Opt, $T_{\text{total}}$)} & \textbf{\code{tsp7\_6x}} & \textbf{\code{Vanilla\_S2}} & \textbf{\code{Vanilla\_S6}} & \textbf{\code{tsp7\_EAX\_S2}} & \textbf{\code{S6} Opt Hits} & \textbf{5-Tour HiGHS ILP (\code{S6})} \\
 \midrule
 \code{pr1002} ($1{,}002$, $259{,}045$, $3\text{s}$) & $+0.1136\%$ & \textbf{+0.0026\%} ($0.8\text{s}$) & $+0.0263\%$ ($0.8\text{s}$) & $+0.1624\%$ & 1/5 (S2: \textbf{3/5}) & \textbf{259,045 (0.0000\%)} \\
 \code{pcb3038} ($3{,}038$, $137{,}694$, $8\text{s}$) & $+0.1254\%$ & $+0.0046\%$ ($4.6\text{s}$) & \textbf{+0.0020\%} ($4.6\text{s}$) & $+0.0231\%$ & \textbf{3/5} (S2: 1/5) & \textbf{137,694 (0.0000\%)} \\
@@ -224,10 +217,10 @@ Every method starts cold at $t = 0$ and pays all Held--Karp and LKH-3 initializa
 \par\vspace{3pt}\raggedright\scriptsize $^*$\code{Vanilla\_S6} beat \code{Vanilla\_S2} on 3/5 seeds on \code{rl5934} (hitting exact optimum $556{,}045$ in $5.2\text{s}$), with one outlier seed ($556{,}550$).
 \end{table}
 
-\textbf{Finding 1 (Small-Scale Phase Inversion):} Below $N \approx 10\text{K}$, \code{2-opt + Or-opt} EAX beats 6-core LKH-3 by \textbf{$39\times$--$63\times$} and beats LKH-seeded EAX by \textbf{$5$--$50\times$}. Exact 5-tour HiGHS MILP ($<0.5\text{s}$) reaches \textbf{proven global optimality ($0.0000\%$) on 4/4 instances}.
+\textbf{Finding 1 (Small-Scale Phase Inversion):} Below $N \approx 10\text{K}$, \code{2-opt + Or-opt} EAX (\code{Vanilla\_S2}) beats 6-core standalone \code{tsp7} by \textbf{$27\times$--$55\times$} and beats \code{tsp7}-seeded EAX by \textbf{$3.9\times$--$62\times$} (\code{Vanilla\_S6} beats \code{tsp7} by $4.3\times$--$62\times$ and \code{tsp7}-seeded EAX by $1.8\times$--$39\times$). Exact 5-tour HiGHS MILP ($<0.5\text{s}$) on the \code{Vanilla\_S6} runs reaches \textbf{proven global optimality ($0.0000\%$) on 4/4 instances} (\code{Vanilla\_S2}'s 5-tour ILP reached $3/4$, $+1$ unit on \code{fnl4461}).
 
 \subsection{Large-Scale Equal-Wall-Clock Ablation (\texorpdfstring{$18.5\text{K}$--$33.8\text{K}$}{18.5K-33.8K} Cities, 3 Paired Seeds)}
-LKH-3 seeding time ($57\text{s}$ on \code{d18512}, $97\text{s}$ on \code{pla33810}) is \textbf{strictly subtracted} from EAX's budget so all five methods consume identical total wall-clock (Table~\ref{tab:large}).
+Stage-1 \code{tsp7} seeding time ($\approx 57\text{s}$ on \code{d18512}, $\approx 97\text{s}$ on \code{pla33810}) is \textbf{strictly subtracted} from EAX's budget so all five methods consume identical total wall-clock (Table~\ref{tab:large}; raw log: \code{part1\_results.json}).
 
 \begin{table}[!htbp]
 \centering
@@ -236,69 +229,141 @@ LKH-3 seeding time ($57\text{s}$ on \code{d18512}, $97\text{s}$ on \code{pla3381
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lcccc@{}}
 \toprule
-\textbf{Method (Equal Total Wall-Clock)} & \textbf{\code{d18512} Mean} & \textbf{\code{d18512} 3-Tour ILP} & \textbf{\code{pla33810} Mean} & \textbf{\code{pla33810} Best-of-3} \\
+\textbf{Method (Equal Total Wall-Clock)} & \textbf{\code{d18512} Mean} & \textbf{\code{d18512} 3-Tour ILP} & \textbf{\code{pla33810} Mean} & \textbf{\code{pla33810} Best-of-3 / ILP$^*$} \\
 \midrule
-\code{Pure\_LKH3\_6x} (6 parallel deep LKH-3) & $+0.1025\%$ ($+661$) & $+0.0941\%$ & $+0.4506\%$ ($+297{,}595$) & $+0.3926\%$ \\
+\code{Pure\_tsp7\_6x} (6 parallel deep \code{tsp7}) & $+0.1025\%$ ($+661$) & $+0.0941\%$ & $+0.4506\%$ ($+297{,}595$) & $+0.3926\%$ \\
 \code{A: Vanilla 2-opt+Or-opt + SMART=2} & $+0.0254\%$ ($+164$) & $+0.0127\%$ & $+0.0676\%$ ($+44{,}678$) & $+0.0595\%$ \\
 \code{B: 2-opt+Or-opt + HK CAND + SMART=2} & $+0.0269\%$ ($+174$) & $+0.0112\%$ & $+0.0678\%$ ($+44{,}769$) & $+0.0589\%$ \\
-\code{C: LKH-3 Init + HK CAND + SMART=2} & \textbf{+0.0107\% (+69)} & \textbf{+0.0051\% (+33)} & $+0.0430\%$ ($+28{,}427$) & $+0.0331\%$ \\
-\code{D: LKH-3 Init + HK CAND + SMART=6 + RPOL} & $+0.0167\%$ ($+108$) & $+0.0062\%$ ($+40$) & \textbf{+0.0353\% (+23,290)} & \textbf{+0.0222\% (+14,668)} \\
+\code{C: tsp7 Init + HK CAND + SMART=2} & \textbf{+0.0107\% (+69)} & \textbf{+0.0051\% (+33)} & $+0.0430\%$ ($+28{,}427$) & $+0.0331\%$ \\
+\code{D: tsp7 Init + HK CAND + SMART=6 + RPOL} & $+0.0167\%$ ($+108$) & $+0.0062\%$ ($+40$) & \textbf{+0.0353\% (+23,290)} & \textbf{+0.0222\% (+14,668)} \\
 \bottomrule
 \end{tabular}}
+\par\vspace{3pt}\raggedright\scriptsize $^*$On rectilinear \code{pla33810}, un-frozen 3-tour HiGHS ILP produced $0$ improvement over Best-of-3 (\code{ilp3 == best3}) across all 5 methods due to parallel-rail degeneracy, motivating our $\text{branch\_M} > 14{,}000$ \code{FREEZE\_MAJ} guard.
 \end{table}
 
-\textbf{Finding 2 (Large-Scale Crossover):} Above $N \approx 15\text{K}$, full-$N$ LKH-3 seeding (\code{B} $\to$ \code{C}) wins \textbf{6/6 seeds}, cutting optimality gap \textbf{$2.0$--$2.4\times$} vs.\ \code{2-opt+Or-opt} EAX and \textbf{$9.6$--$12.8\times$} vs.\ 6-core standalone LKH-3 at identical wall-clock. Notably, \code{CAND} alone on 2-opt EAX (\code{A} $\to$ \code{B}) yielded a null effect on $18\text{K}$--$34\text{K}$---its real leverage comes from powering LKH-3 seeding and candidate-augmented MILP.
+\textbf{Finding 2 (Large-Scale Crossover):} At $N = 18.5\text{K}$--$33.8\text{K}$, full-$N$ \code{tsp7} seeding (\code{A} $\to$ \code{C} and \code{B} $\to$ \code{D}) wins \textbf{6/6 paired seeds} (\code{B} $\to$ \code{C} wins \textbf{5/6}, trailing \code{B} by $+552$ on \code{pla33810} Seed 2). Method \code{C} (\code{SMART=2}) cuts mean gap \textbf{$1.57\times$--$2.38\times$} vs.\ \code{A} ($2.38\times$ on \code{d18512}, $1.57\times$ on \code{pla33810}) and \textbf{$9.6\times$--$10.5\times$} vs.\ \code{Pure\_tsp7\_6x}, while Method \code{D} (\code{SMART=6+RPOL}) cuts mean gap \textbf{$1.52\times$--$1.92\times$} vs.\ \code{A} ($1.92\times$ on \code{pla33810}) and \textbf{$12.8\times$} vs.\ \code{Pure\_tsp7\_6x} on \code{pla33810}. Notably, \code{CAND} alone on 2-opt EAX (\code{A} $\to$ \code{B}) yielded a null effect---its primary leverage comes from powering \code{tsp7} seeding and candidate-augmented MILP.
 
-\subsection{Paired Stage-2 Forks (\texorpdfstring{$85.9\text{K}$ \& $100\text{K}$}{85.9K and 100K}) and \texorpdfstring{\code{SUBINT}}{SUBINT} Plateau Ablation}
+\subsection{Paired Stage-2 Forks (\texorpdfstring{\code{SMART=2/6/7}}{SMART=2/6/7}) and \texorpdfstring{\code{SUBINT}}{SUBINT} Plateau Ablation}
 \label{sec:stage2_fork}
-Forking identical Stage-1-converged \code{POP=240} populations into \code{SMART=2} vs.\ \code{SMART=6 + REPAIR\_POL} ($2\text{ seeds} \times 300\text{s}$, Table~\ref{tab:fork}) directly motivated the \code{SMART=7} adaptive gate.
+Forking identical Stage-1-converged \code{POP=240} populations (\code{STAGE2=1}, 2 paired seeds $401, 402 \times 300\text{s}$; raw logs: \code{part2\_results.json} \& \code{smart7\_ablation.json}) directly validates \code{SMART=7} (Table~\ref{tab:fork}).
 
 \begin{table}[!htbp]
 \centering
-\caption{Paired Stage-2 forks from identical Stage-1-converged \code{POP=240} populations ($300\text{s}$ each).}
+\caption{Paired Stage-2 forks from identical Stage-1-converged \code{POP=240} populations ($2\text{ seeds} \times 300\text{s}$ each).}
 \label{tab:fork}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lcccc@{}}
 \toprule
-\textbf{Instance} & \textbf{Stage-1 Handoff} & \textbf{\code{SMART=2} ($300\text{s}$)} & \textbf{\code{SMART=6 + RPOL} ($300\text{s}$)} & \textbf{Diagnostic Observation} \\
+\textbf{Instance} & \textbf{Stage-1 Handoff} & \textbf{\code{SMART=2} ($300\text{s}$)} & \textbf{\code{SMART=6 + RPOL} ($300\text{s}$)} & \textbf{\code{SMART=7} Adaptive Gate ($300\text{s}$)} \\
 \midrule
-\textbf{\code{pla85900}} ($85.9\text{K}$) & $142{,}408{,}936$ & $142{,}398{,}402$ ($1{,}175$ gens) & \textbf{142,398,396} ($98$ gens) & \code{S6} won 2/2 seeds; pop \code{avg} $-5{,}222$ deeper \\
-\textbf{\code{mona-lisa100K}} & $5{,}758{,}038$ & \textbf{5,757,544 / 593} ($209$ gens) & $5{,}757{,}880$ ($32$ gens, $-4.94$/gen) & \code{S6} $2.1\times$ stronger/gen, $6.5\times$ slower/sec \\
+\textbf{\code{pla85900}} ($85.9\text{K}$) & $142{,}408{,}936$ & $142{,}398{,}402 / 402$ (\code{avg} $+5{,}216$) & \textbf{142,398,396 / 396} (\code{avg == best}) & \textbf{142,398,396 / 396} (promoted gen 789/844) \\
+\textbf{\code{mona-lisa100K}} & $5{,}758{,}038$ & \textbf{5,757,544 / 593} ($209$ gens) & $5{,}757{,}880 / 880$ ($32$ gens, $-4.94$/gen) & \textbf{5,757,646 / 639} ($2.5\times$ deeper than \code{S6}; gen 145) \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
+On \code{pla85900}, \code{SMART=7} ran rapid Phase 2A (\code{SMART=2}) to $142{,}398{,}402$ in $203$--$216\text{s}$, auto-promoted to Phase 2B (\code{SMART=6 + REPAIR\_POL}), and within 11 generations broke through to \textbf{$142{,}398{,}396$} while collapsing population \code{avg} by $-5{,}277$ to match \code{SMART=6 + RPOL} on $2/2$ seeds. On \code{mona-lisa100K}, where pure \code{SMART=6 + RPOL} was clock-starved ($-158$ gain), \code{SMART=7} achieved \textbf{$-392 / -399$} (\textbf{$2.5\times$ deeper} than \code{SMART=6 + RPOL}) while recovering $76\%$ of \code{SMART=2}'s lead over \code{SMART=6 + RPOL} ($84\%$ of \code{SMART=2}'s total gain).
+
 \textbf{Controlled 3-Way \code{SUBINT} Ablation (\code{mona-lisa100K}, $120\text{s}$, identical 56-tour $5{,}757{,}191$ pool, seed 501):}
-\code{SUBINT=0} ended at $\text{int} = 5{,}757{,}191$, $\text{float} = 5{,}760{,}006.92$ ($\Delta\text{float} = +7.74$, $1{,}829$ diff edges). \code{SUBINT=+10} reached $\text{int} = 5{,}757{,}191$, \textbf{$\text{float} = 5{,}759{,}845.95$ ($-153.23$)}, while \code{SUBINT=-10} reached $\text{int} = 5{,}757{,}191$, \textbf{$\text{float} = 5{,}760{,}170.50$ ($+171.32$)}. Opposite poles (\code{POS10} vs.\ \code{NEG10}) diverged by \textbf{$2{,}771$ differing edges} ($52\%$ farther than standard plateau walks) across \textbf{$324.55$ continuous Euclidean units} ($42\times$ wider continuous geometry exploration at zero integer loss).
+\code{SUBINT=0} ended at $\text{int} = 5{,}757{,}191$, $\text{float} = 5{,}760{,}006.92$ ($\Delta\text{float} = +7.74$, $1{,}829$ diff edges). \code{SUBINT=+10} reached $\text{int} = 5{,}757{,}191$, \textbf{$\text{float} = 5{,}759{,}845.95$ ($-153.23$)}, while \code{SUBINT=-10} reached $\text{int} = 5{,}757{,}191$, \textbf{$\text{float} = 5{,}760{,}170.50$ ($+171.32$)}. Opposite poles (\code{POS10} vs.\ \code{NEG10}) diverged by \textbf{$2{,}771$ differing edges} ($52\%$ farther than standard plateau walks) across \textbf{$324.55$ continuous Euclidean units} ($42\times$ wider continuous geometry exploration at zero integer loss). Demonstrating whether \code{SUBINT} also improves \emph{integer} tour length on suboptimal instances remains future work.
 
 \subsection{Frontier Benchmarks (\texorpdfstring{\code{mona-lisa100K}}{mona-lisa100K} and Blind Zero-Shot \texorpdfstring{\code{pla85900}}{pla85900})}
-Table~\ref{tab:frontier} summarizes our large-scale frontier trajectory on \code{mona-lisa100K} ($100{,}000$ cities, \code{EUC\_2D}) and our blind zero-shot transfer run on \code{pla85900} ($85{,}900$ cities, \code{CEIL\_2D}).
+Table~\ref{tab:frontier} summarizes our large-scale frontier trajectory on \code{mona-lisa100K} ($100{,}000$ cities, \code{EUC\_2D}) and our blind zero-shot transfer run on \code{pla85900} ($85{,}900$ cities, \code{CEIL\_2D})~\cite{applegate2009}, including measured wall-clock compute on our 6-core desktop.
 
 \begin{table}[!htbp]
 \centering
-\caption{Frontier benchmark results on \code{mona-lisa100K} and blind zero-shot \code{pla85900}.}
+\caption{Frontier benchmark results and wall-clock compute on \code{mona-lisa100K} and blind zero-shot \code{pla85900}.}
 \label{tab:frontier}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}lccc@{}}
+\begin{tabular}{@{}lcccc@{}}
 \toprule
-\textbf{Benchmark \& Run} & \textbf{Raw Tour} & \textbf{Polished / Merged} & \textbf{Gap to Opt / Record} \\
+\textbf{Benchmark \& Run} & \textbf{Wall-Clock (6-Core)} & \textbf{Raw Tour} & \textbf{Polished / Merged} & \textbf{Gap to Opt / Record} \\
 \midrule
-\code{mona-lisa100K} -- Bare 2-opt \code{geaxm} (\code{POP=240--300}) & $5{,}757{,}235$--$253$ & --- & $+0.00076\%$--$0.00108\%$ \\
-\code{mona-lisa100K} -- Pure LKH-3 \code{POP=240 / 300 / 540} & $5{,}757{,}230 / 215 / 203$ & $5{,}757{,}203$ & $+0.00021\%$ \\
-\code{mona-lisa100K} -- Pure LKH-3 \code{POP=600} (\code{SMART=6}) & $5{,}757{,}201$ & $5{,}757{,}198$ ($+7$) & $+0.00012\%$ \\
-\code{mona-lisa100K} -- Pure LKH-3 \textbf{\code{POP=900}} (\code{SMART=6}) & \textbf{5,757,198} ($+7$) & \textbf{5,757,198} (4 basins) & \textbf{+0.00012\%} \\
-\code{mona-lisa100K} -- Multi-Basin Exact 3-Tour HiGHS MILP & --- & \textbf{5,757,191} (46+ basins) & \textbf{0.00000\% (Tied Record)} \\
-\code{pla85900} ($85.9\text{K}$ \code{CEIL\_2D}) -- \textbf{Blind One-Shot \code{POP=300}} & $142{,}395{,}239$ & \textbf{142,389,843} & \textbf{+0.00506\%} (vs.\ Concorde) \\
+\code{mona-lisa100K} -- Bare 2-opt \code{geaxm} (\code{POP=240--300}) & $\approx 1.5$--$2.5\text{h}$ & $5{,}757{,}235$--$253$ & --- & $+0.00076\%$--$0.00108\%$ \\
+\code{mona-lisa100K} -- Pure \code{tsp7} Init \code{POP=300 / 540} & $\approx 1.9\text{h} / 3.2\text{h}$ & $5{,}757{,}215 / 203$ & $5{,}757{,}203$ & $+0.00021\%$ \\
+\code{mona-lisa100K} -- Pure \code{tsp7} Init \code{POP=600} (\code{SMART=6}) & $\approx 4.7\text{h}$ ($4.1\text{h}$ EAX) & $5{,}757{,}201$ & $5{,}757{,}198$ ($+7$) & $+0.00012\%$ \\
+\code{mona-lisa100K} -- Pure \code{tsp7} Init \textbf{\code{POP=900}} (\code{SMART=6}) & $\approx 11.4\text{h}$ EAX ($\approx 15\text{h}$ tot.) & \textbf{5,757,198} ($+7$) & \textbf{5,757,198} (4 basins) & \textbf{+0.00012\%} \\
+\code{mona-lisa100K} -- Multi-Basin Exact 3-Tour HiGHS MILP & Multi-day campaign & --- & \textbf{5,757,191} (46+ basins) & \textbf{0.00000\% (Tied Record)} \\
+\code{pla85900} ($85.9\text{K}$ \code{CEIL\_2D}) -- \textbf{Blind One-Shot \code{POP=300}} & $\approx 10.6\text{h}$ ($6.9\text{h}$ EAX) & $142{,}395{,}239$ & \textbf{142,389,843} & \textbf{+0.00506\%} (vs.\ Concorde) \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
+\subsection{Comprehensive 42-Instance Cross-Domain Cold-Start Suite (Zero Tuning, \texorpdfstring{\code{v1.2}}{v1.2})}
+To test generalization across scales, metrics, and domains without per-instance tuning, we ran unified \code{apex\_tsp.py} (\code{v1.2}, single seed \code{--seed 101}, \code{--threads 6}, zero precomputed files) across \textbf{42 benchmarks}: (i) \textbf{all 33 symmetric 2D (\code{EUC\_2D}/\code{CEIL\_2D}) TSPLIB instances with $N \ge 1{,}000$}~\cite{reinelt1991} (complete for 2D metrics; excluding only the non-2D \code{EXPLICIT} matrix instance \code{si1032}), (ii) \textbf{3 representative UWaterloo National TSPs} spanning $25\text{K}$--$71\text{K}$ (\code{sw24978}, \code{bm33708}, \code{ch71009}), and (iii) \textbf{6 openly accessible University of Bonn VLSI microchip layouts} spanning $9.7\text{K}$--$52.1\text{K}$ (\code{dga9698}--\code{fna52057}, assembled by Rohe and hosted by Cook~\cite{cooktsp}; \code{sra104815.tsp} returned HTTP 403 from the UWaterloo server and was excluded). Reference lengths are proven global optima on \textbf{37/42} instances and open best-known solutions (BKS) on \textbf{5/42} (\code{pjh17845}, \code{bm33708}, \code{bby34656}, \code{fna52057}, \code{ch71009}). Because \code{v1.2} modified only \code{SMALL\_FAST\_PATH} ($N \le 10{,}000$), the 10 unchanged \code{LARGE\_FRONTIER\_PATH} TSPLIB/National results were carried over verbatim from \code{v1.1}. Figure~\ref{fig:suite42} visualizes all 42 cold-start runs alongside the \code{v1.0}$\to$\code{v1.2} bug-fix impact; Tables~\ref{tab:cohort42} and~\ref{tab:full42} report the cohort summary and every verified tour.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\textwidth]{apex_tsp_42bench_overview.png}
+    \caption{APEX-TSP \code{v1.2} zero-tuning cold-start performance across all 42 benchmarks plus the multi-run \code{mona-lisa100K} frontier tie. \textbf{(a)} Gap to proven optimum (37/42) or open BKS (5/42) vs.\ problem size $N$ across four domains, showing smooth transition across the $N = 10{,}000$ router and every run below $0.07\%$. \textbf{(b)} Full-suite bug discovery and fix impact (\code{v1.0}$\to$\code{v1.1}$\to$\code{v1.2}) across 36 TSPLIB + National instances ($168\times$ mean-gap reduction, $543\times$ max-gap reduction, $11\to 0$ severe $>10\%$ overruns). \textbf{(c)} Zero-tuning transfer across a $6{,}600\times$ edge-length scale range.}
+    \label{fig:suite42}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering
+\caption{Cross-domain cohort summary for \code{apex\_tsp.py} \code{v1.2} across all 42 cold-start benchmarks (gap to proven optimum on 37/42, open BKS on 5/42), plus \code{v1.0}--\code{v1.2} progression on the 36-instance TSPLIB + National suite.}
+\label{tab:cohort42}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Benchmark Cohort / Version} & \textbf{Count} & \textbf{Exact Opt} & \textbf{Mean Gap} & \textbf{Median Gap} & \textbf{Max Gap} & \textbf{Total Time} & \textbf{$>10\%$ Overruns} \\
+\midrule
+\textbf{ALL 42 COLD-START BENCHMARKS (\code{v1.2})} & \textbf{42} & \textbf{15} & \textbf{0.0140\%} & \textbf{0.0044\%} & \textbf{0.0695\%} & \textbf{44.2 min} & \textbf{0 / 42}$^*$ \\
+All 33 2D TSPLIB ($N \ge 1{,}000$, \code{v1.2}) & 33 & 15 & 0.0127\% & 0.0029\% & 0.0695\% & 21.3 min & 0 / 33$^*$ \\
+\quad Small/Med TSPLIB ($1\text{K}$--$7.4\text{K}$) & 26 & 15 & 0.0114\% & 0.0000\% & 0.0695\% & 3.6 min & 0 / 26$^*$ \\
+\quad Large TSPLIB + National ($11.8\text{K}$--$86\text{K}$) & 10 & 0 & 0.0178\% & 0.0088\% & 0.0541\% & 28.2 min & 0 / 10 \\
+UWaterloo National TSPs ($25\text{K}$--$71\text{K}$) & 3 & 0 & 0.0179\% & 0.0136\% & 0.0313\% & 10.5 min & 0 / 3 \\
+\textbf{Bonn VLSI Microchip TSPs ($9.7\text{K}$--$52.1\text{K}$)} & \textbf{6} & \textbf{0} & \textbf{0.0191\%} & \textbf{0.0196\%} & \textbf{0.0332\%} & \textbf{12.4 min} & \textbf{0 / 6} \\
+\midrule
+\emph{36-Instance Ablation: \code{v1.0} (initial)} & 36 & 17 & 2.2024\% & 0.0015\% & 37.7212\% & 121.3 min & 11 / 36 \\
+\emph{36-Instance Ablation: \code{v1.1} (Epoch-0 + caps)} & 36 & 15 & 0.0164\% & 0.0040\% & 0.1206\% & 31.4 min & 0 / 36 \\
+\emph{36-Instance Ablation: \code{v1.2} (+ \code{last\_dt} refill)} & 36 & 15 & \textbf{0.0131\%} & \textbf{0.0039\%} & \textbf{0.0695\%} & \textbf{31.8 min} & \textbf{0 / 36}$^*$ \\
+\bottomrule
+\end{tabular}}
+\par\vspace{3pt}\raggedright\scriptsize $^*$One minor overrun occurred on \code{u2319} ($13.13\text{s}$ vs.\ $12\text{s}$ budget, $+9.4\%$); all remaining $41/42$ instances finished strictly below budget.
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Complete per-instance cold-start results for \code{apex\_tsp.py} \code{v1.2} across all 42 benchmarks (single seed \code{101}, zero tuning, all 42 tours independently verified by \code{verify\_any.py}; raw logs \code{suite\_results\_v1.2.json} and \code{vlsi\_results\_v1.2.json}). `/C' denotes \code{CEIL\_2D}; $^\dagger$ denotes gap vs.\ open BKS.}
+\label{tab:full42}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrllrr@{\hspace{10pt}}lrllrr@{}}
+\toprule
+\textbf{Instance} & \textbf{$N$} & \textbf{Domain} & \textbf{Verified} & \textbf{Gap} & \textbf{Time/Bud.} & \textbf{Instance} & \textbf{$N$} & \textbf{Domain} & \textbf{Verified} & \textbf{Gap} & \textbf{Time/Bud.} \\
+\midrule
+\code{dsj1000} & 1,000 & TSPLIB/C & 18,660,188 & \textbf{0.0000\%} & 2.8/10s & \code{fl3795} & 3,795 & TSPLIB & 28,792 & +0.0695\% & 14.6/18s \\
+\code{pr1002} & 1,002 & TSPLIB & 259,045 & \textbf{0.0000\%} & 3.1/10s & \code{fnl4461} & 4,461 & TSPLIB & 182,573 & +0.0038\% & 9.3/18s \\
+\code{u1060} & 1,060 & TSPLIB & 224,094 & \textbf{0.0000\%} & 4.8/10s & \code{rl5915} & 5,915 & TSPLIB & 565,544 & +0.0025\% & 18.4/22s \\
+\code{vm1084} & 1,084 & TSPLIB & 239,297 & \textbf{0.0000\%} & 3.1/10s & \code{rl5934} & 5,934 & TSPLIB & 556,045 & \textbf{0.0000\%} & 16.4/22s \\
+\code{pcb1173} & 1,173 & TSPLIB & 56,892 & \textbf{0.0000\%} & 3.5/10s & \code{pla7397} & 7,397 & TSPLIB/C & 23,269,565 & +0.0380\% & 28.9/30s \\
+\code{d1291} & 1,291 & TSPLIB & 50,801 & \textbf{0.0000\%} & 3.7/10s & \code{dga9698} & 9,698 & VLSI & 27,729 & +0.0180\% & 24.7/40s \\
+\code{rl1304} & 1,304 & TSPLIB & 252,948 & \textbf{0.0000\%} & 1.6/10s & \code{xmc10150} & 10,150 & VLSI & 28,393 & +0.0211\% & 88.7/90s \\
+\code{rl1323} & 1,323 & TSPLIB & 270,199 & \textbf{0.0000\%} & 2.0/10s & \code{rl11849} & 11,849 & TSPLIB & 923,331 & +0.0047\% & 99.6/100s \\
+\code{nrw1379} & 1,379 & TSPLIB & 56,644 & +0.0106\% & 5.5/10s & \code{usa13509} & 13,509 & TSPLIB & 19,984,622 & +0.0088\% & 99.0/100s \\
+\code{fl1400} & 1,400 & TSPLIB & 20,136 & +0.0447\% & 8.9/10s & \code{xvb13584} & 13,584 & VLSI & 37,084 & +0.0027\% & 99.3/100s \\
+\code{u1432} & 1,432 & TSPLIB & 153,048 & +0.0510\% & 8.2/10s & \code{brd14051} & 14,051 & TSPLIB & 469,404 & +0.0040\% & 99.2/100s \\
+\code{fl1577} & 1,577 & TSPLIB & 22,249 & \textbf{0.0000\%} & 10.0/12s & \code{d15112} & 15,112 & TSPLIB & 1,573,129 & +0.0029\% & 109.2/110s \\
+\code{d1655} & 1,655 & TSPLIB & 62,128 & \textbf{0.0000\%} & 5.4/10s & \code{pjh17845} & 17,845 & VLSI & 48,100 & +0.0166\%$^\dagger$ & 118.7/120s \\
+\code{vm1748} & 1,748 & TSPLIB & 336,556 & \textbf{0.0000\%} & 4.0/10s & \code{d18512} & 18,512 & TSPLIB & 645,263 & +0.0039\% & 119.2/120s \\
+\code{u1817} & 1,817 & TSPLIB & 57,201 & \textbf{0.0000\%} & 7.1/10s & \code{sw24978} & 24,978 & Nat. & 855,672 & +0.0088\% & 149.1/150s \\
+\code{rl1889} & 1,889 & TSPLIB & 316,536 & \textbf{0.0000\%} & 4.8/10s & \code{bm33708} & 33,708 & Nat. & 959,419 & +0.0136\%$^\dagger$ & 179.4/180s \\
+\code{d2103} & 2,103 & TSPLIB & 80,466 & +0.0199\% & 5.6/12s & \code{pla33810} & 33,810 & TSPLIB/C & 66,079,176 & +0.0458\% & 179.4/180s \\
+\code{u2152} & 2,152 & TSPLIB & 64,258 & +0.0078\% & 8.4/12s & \code{bby34656} & 34,656 & VLSI & 99,182 & +0.0232\%$^\dagger$ & 173.6/180s \\
+\code{u2319} & 2,319 & TSPLIB & 234,355 & +0.0423\% & 13.1/12s & \code{fna52057} & 52,057 & VLSI & 147,838 & +0.0332\%$^\dagger$ & 239.2/240s \\
+\code{pr2392} & 2,392 & TSPLIB & 378,032 & \textbf{0.0000\%} & 7.8/12s & \code{ch71009} & 71,009 & Nat. & 4,567,936 & +0.0313\%$^\dagger$ & 299.3/300s \\
+\code{pcb3038} & 3,038 & TSPLIB & 137,701 & +0.0051\% & 12.7/15s & \code{pla85900} & 85,900 & TSPLIB/C & 142,459,623 & +0.0541\% & 359.0/360s \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\FloatBarrier
 \section{Structural Anatomy of \texorpdfstring{\code{mona-lisa100K}}{mona-lisa100K} and Limitations}
 
 \begin{enumerate}[leftmargin=1.6em,itemsep=3pt]
     \item \textbf{Global Coupling and Why Exact 3-Tour MILP Dominates Pairwise Merging:} Comparing two tied $5{,}757{,}191$ basins (Figure~\ref{fig:topo}, left) revealed $2{,}182$ differing edges ($4{,}211$ cities) with \textbf{$82.1\%$ locked into a single globally coupled component} (shattering into $21+$ subtours if flipped partially). Our $-2$ world-record tie jump ($5{,}757{,}193 \to 5{,}757{,}191$, Figure~\ref{fig:topo}, center) flipped $1{,}030$ edges spanning $19{,}950 \times 19{,}633$ ($74.6\%$ coupled) via exact 3-tour HiGHS MILP. Figure~\ref{fig:zoom} contrasts a single 179-edge coupled macro-component against a local 3-opt move at identical scale.
-    \item \textbf{A Geometric Lobe Explaining Part of the 107-Unit LP Gap:} Relaxed 2-factor bridge hunting repeatedly isolated a $2{,}168$-city sparse-sky peninsula on Mona Lisa's middle-right border ($x \in [16533, 19979]$, $y \in [6713, 10930]$) whose disconnected 2-factor achieves $5{,}757{,}190$ ($-1$), while every Hamiltonian tour pays $+1$ across its perimeter. Together with our exact optimality proofs over all $\alpha \le 0.10$ edges ($57{,}018$ branch vertices) and \code{HK\_FREE=32,000 + ml.cand:6} ($30{,}454$ branch vertices), $5{,}757{,}191$ appears very likely to be the true global optimum.
-    \item \textbf{Honest Limitations:} On \code{pla85900} (\code{CEIL\_2D}), our blind one-shot \code{POP=300} ($+0.00506\%$) sits slightly behind Nagata \& Kobayashi's specialized 2013 \code{EAX-Block2} average ($\approx 0.001\%$--$0.003\%$), mainly because rectilinear VLSI degeneracy ($\text{var} = 75{,}520$) restricts un-frozen exact MILP merging. Multi-run \code{FREEZE\_MAJ} schedules and \code{POP=600} on rectilinear VLSI instances represent clear future work.
+    \item \textbf{A Geometric Lobe Contributing to the 107-Unit LP Gap:} Against Concorde's known LP lower bound of $5{,}757{,}084$ ($107$ units below $5{,}757{,}191$), relaxed 2-factor bridge hunting repeatedly isolated a $2{,}168$-city sparse-sky peninsula on Mona Lisa's middle-right border ($x \in [16533, 19979]$, $y \in [6713, 10930]$) whose disconnected 2-factor achieves $5{,}757{,}190$ ($-1$), while every observed Hamiltonian tour across our search pays $+1$ across its perimeter. Together with our exact restricted-subgraph optimality proofs over all $\alpha \le 0.10$ edges ($57{,}018$ branch vertices via \code{tools/edge\_set\_ilp.py}) and over the $32{,}000$ highest-$\alpha$ free vertices augmented with top-6 Held--Karp candidates (\code{HK\_FREE=32,000 + ml.cand:6}, $30{,}454$ branch vertices in \code{tourmerge\_ilp.py}), $5{,}757{,}191$ remains unbroken over large restricted subgraphs, though global optimality over $K_{100,000}$ remains open.
+    \item \textbf{Honest Limitations:} (i) APEX-TSP supports symmetric 2D \code{EUC\_2D} and \code{CEIL\_2D} TSPLIB instances only (other metrics such as \code{GEO}, \code{ATT}, and \code{EXPLICIT} are rejected explicitly by \code{apex\_tsp.py}); (ii) controlled ablations benchmark against our internal \code{tsp7} and \code{geaxm2 (SMART=2)} engines rather than official Helsgaun LKH-3 or Nagata GA-EAX binaries, the 42-instance suite ran a single seed (\code{101}) per instance, and scheduling divisors (\code{n/420}, \code{n/7500}) are calibrated to our 3.7 GHz Intel i5-9600K host; and (iii) on \code{pla85900} (\code{CEIL\_2D}), our blind one-shot \code{POP=300} ($+0.00506\%$) sits slightly behind Nagata \& Kobayashi's specialized 2013 \code{EAX-Block2} average ($\approx 0.001\%$--$0.003\%$), largely because rectilinear VLSI degeneracy ($\text{var} = 75{,}520$) limits un-frozen exact MILP merging.
 \end{enumerate}
 
 \begin{figure}[!htbp]
@@ -315,9 +380,10 @@ Table~\ref{tab:frontier} summarizes our large-scale frontier trajectory on \code
     \label{fig:zoom}
 \end{figure}
 
+\FloatBarrier
 \section{Reproducibility and Open-Source Repository}
 
-All C++17/OpenMP engines, Python orchestrators, raw ablation JSON outputs (\code{small\_results.json}, \code{part1\_results.json}, \code{part2\_results.json}), verified tours (\code{mona\_lisa\_best\_5757191.tour}, \code{pla85900\_\allowbreak best\_\allowbreak oneshot\_\allowbreak 142389843.tour}), and exact verification scripts are openly available under the MIT License at \url{https://github.com/anjanasrini/apex-tsp} and run on standard Linux or macOS (\code{g++} with OpenMP and Python 3.10+ with NumPy and SciPy $\ge 1.11$):
+{\sloppy All C++17/OpenMP engines (\code{geaxm2.cpp}, \code{tsp7.cpp}, \code{hk.cpp}, \code{alpha.cpp}, \code{tunnel.cpp}), Python orchestrators (\code{apex\_tsp.py}, \code{tourmerge\_ilp.py}, and \code{tools/\allowbreak edge\_\allowbreak set\_\allowbreak ilp.py} implementing Chv\'atal--Gomory blossom separation with step-by-step proof commands in \code{tools/\allowbreak README.md}), raw ablation and 42-instance suite JSON outputs (\code{small\_\allowbreak results.json}, \code{part1\_\allowbreak results.json}, \code{part2\_\allowbreak results.json}, \code{smart7\_\allowbreak ablation.json}, \code{suite\_\allowbreak results\_\allowbreak v1.0.json}, \code{suite\_\allowbreak results\_\allowbreak v1.1.json}, \code{suite\_\allowbreak results\_\allowbreak v1.2.json}, \code{vlsi\_\allowbreak results\_\allowbreak v1.2.json}), verified frontier tours (\code{mona\_\allowbreak lisa\_\allowbreak best\_\allowbreak 5757191.tour}, \code{pla85900\_\allowbreak best\_\allowbreak oneshot\_\allowbreak 142389843.tour}), and exact verification scripts (\code{verify\_any.py}) are openly available under the MIT License at \url{https://github.com/anjanasrini/apex-tsp} and run on standard Linux or macOS (\code{g++} with OpenMP and Python 3.10+ with NumPy and SciPy $\ge 1.11$):\par}
 
 \begin{lstlisting}[language=bash]
 # 1. Clone and compile C++17/OpenMP engines (CXX=g++-16 on macOS for Homebrew GCC)
@@ -334,17 +400,32 @@ python3 verify_any.py <instance.tsp> <out.tour>
 
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt]
     \item \textbf{Authorship and Roles:} \textbf{Anjana Srinivas} conceived the research goals, directed experimental strategy, designed benchmark and ablation requirements, guided algorithmic pivots, and reviewed and approved the final manuscript and software release. \textbf{Gemini Neon} collaborated as an AI research and software engineering co-author on algorithm design, C++/Python implementation, controlled experimentation, analysis, and manuscript drafting.
-    \item \textbf{Empirical Integrity and Verification:} Every quantitative result, wall-clock measurement, optimality gap, and exact HiGHS proof bound in this manuscript was produced by executing the released source code on the reported hardware; zero figures, tables, or references were synthetic or estimated. Every reported tour was verified by an independent exact TSPLIB checker (\code{verify\_any.py}) sharing no code with the C++ solvers, and all raw benchmark logs and tour files are included in the public release archive for independent audit.
+    \item \textbf{Empirical Integrity and Verification:} Every quantitative result, wall-clock measurement, optimality gap, and restricted-subgraph HiGHS proof bound in this manuscript was produced by executing the released source code on the reported hardware; zero figures, tables, or references were synthetic or estimated. Every reported tour was verified by an independent exact TSPLIB checker (\code{verify\_any.py}) sharing no code with the C++ solvers, and all archived ablation and 42-instance suite JSON logs listed in Section~6 are included in the public release for independent audit.
 \end{itemize}
 
-\begin{thebibliography}{12}
+\begin{thebibliography}{15}
 \footnotesize
 \setlength{\itemsep}{2pt}
 \setlength{\parskip}{0pt}
+\bibitem{applegate2003}
+D.~Applegate, W.~Cook, and A.~Rohe.
+\newblock Chained Lin--Kernighan for large traveling salesman problems.
+\newblock \emph{INFORMS Journal on Computing}, 15(1):82--92, 2003.
+
 \bibitem{applegate2006}
 D.~L. Applegate, R.~E. Bixby, V.~Chv\'atal, and W.~J. Cook.
 \newblock \emph{The Traveling Salesman Problem: A Computational Study}.
 \newblock Princeton University Press, 2006.
+
+\bibitem{applegate2009}
+D.~L. Applegate, R.~E. Bixby, V.~Chv\'atal, W.~Cook, D.~G. Espinoza, M.~Goycoolea, and K.~Helsgaun.
+\newblock Certification of an optimal TSP tour through 85,900 cities.
+\newblock \emph{Operations Research Letters}, 37(1):11--15, 2009.
+
+\bibitem{cooktsp}
+W.~Cook.
+\newblock \emph{TSP Test Data: National, Bonn VLSI (Rohe), and Mona Lisa TSP Collections}, 2009--2026.
+\newblock University of Waterloo, \url{https://www.math.uwaterloo.ca/tsp/}.
 
 \bibitem{cook2003}
 W.~Cook and P.~Seymour.

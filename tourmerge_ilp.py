@@ -1,8 +1,8 @@
-#!/usr/bin/env /usr/local/bin/python3.11
+#!/usr/bin/env python3
 """Exact DFJ Branch-and-Cut Tour-Merging & Sparse-Graph ILP using SciPy HiGHS.
 
 Usage:
-  /usr/local/bin/python3.11 tourmerge_ilp.py <inst.tsp> <base.tour> <out.tour> <add_knn> <time_per_round> <max_rounds> <donor1.tour> [donor2.tour ...]
+  python3 tourmerge_ilp.py <inst.tsp> <base.tour> <out.tour> <add_knn> <time_per_round> <max_rounds> <donor1.tour> [donor2.tour ...]
 
 Optional env:
   FREEZE_MAJ=K   Freeze edges of base.tour present in >= K of ({base} U donors), restricting union+KNN edges to non-frozen vertices.
@@ -21,7 +21,7 @@ def read_tsp(f):
     with open(f) as h:
         for line in h:
             if not sec:
-                if 'CEIL_2D' in line:
+                if 'EDGE_WEIGHT_TYPE' in line and 'CEIL_2D' in line:
                     ceil2d = True
                 if line.startswith('NODE_COORD_SECTION'):
                     sec = True

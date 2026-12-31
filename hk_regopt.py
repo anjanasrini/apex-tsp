@@ -314,7 +314,7 @@ def main():
         if alts_full:
             # Exact HiGHS ILP recombination over tin + alts_full
             ilp_out = f'{d}/ilp.tour'
-            subprocess.run(['/usr/local/bin/python3.11', ilp_py, inst, tin, ilp_out, '0', '30', '30'] + alts_full,
+            subprocess.run([sys.executable, ilp_py, inst, tin, ilp_out, '0', '30', '30'] + alts_full,
                            stdout=open(f'{d}/ilp.log', 'w'), stderr=subprocess.STDOUT)
             if os.path.exists(ilp_out):
                 ir = read_tour(ilp_out)

@@ -201,11 +201,11 @@ int main(int argc, char** argv) {
         }
     }
     sort(allE.begin(), allE.end());
-    printf("Global alpha histogram over all 100,000 cities (24-kNN + ml.cand):\n");
+    printf("Global alpha histogram over all %d cities (24-kNN + cand):\n", n);
     for (int ti = 0; ti < nT; ti++) {
         int activeV = 0; for (int i = 0; i < n; i++) activeV += deg3[ti][i];
-        printf("  alpha <= %5.3f : non_tour_edges=%7d  active_branch_verts=%6d  tour_edges_covered=%6d/100000\n",
-               thrs[ti], cntNonTour[ti], activeV, cntTour[ti]);
+        printf("  alpha <= %5.3f : non_tour_edges=%7d  active_branch_verts=%6d  tour_edges_covered=%6d/%d\n",
+               thrs[ti], cntNonTour[ti], activeV, cntTour[ti], n);
     }
     FILE* out = fopen(argv[5], "w");
     for (auto& [a, u, v, _] : allE) fprintf(out, "%d %d %.4f\n", u, v, a);

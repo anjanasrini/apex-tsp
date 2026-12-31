@@ -1,0 +1,128 @@
+{
+  "dga9698": {
+    "name": "dga9698",
+    "N": 9698,
+    "metric": "EUC_2D",
+    "category": "BONN_VLSI",
+    "ref_len": 27724,
+    "ref_is_opt": true,
+    "budget_s": 40,
+    "elapsed_s": 24.7,
+    "regime": "SMALL_FAST_PATH",
+    "verified_ok": true,
+    "verified_len": 27729,
+    "delta": 5,
+    "gap_pct": 0.01803,
+    "eax_runs": [
+      27729
+    ],
+    "t_hk": null,
+    "returncode": 0,
+    "verify_msg": "tsplib_suite/runs_vlsi/dga9698.tour VALID 27729 (EUC_2D)"
+  },
+  "xmc10150": {
+    "name": "xmc10150",
+    "N": 10150,
+    "metric": "EUC_2D",
+    "category": "BONN_VLSI",
+    "ref_len": 28387,
+    "ref_is_opt": true,
+    "budget_s": 90,
+    "elapsed_s": 88.68,
+    "regime": "LARGE_FRONTIER_PATH",
+    "verified_ok": true,
+    "verified_len": 28393,
+    "delta": 6,
+    "gap_pct": 0.02114,
+    "eax_runs": [
+      28393
+    ],
+    "t_hk": 11.45,
+    "returncode": 0,
+    "verify_msg": "tsplib_suite/runs_vlsi/xmc10150.tour VALID 28393 (EUC_2D)"
+  },
+  "xvb13584": {
+    "name": "xvb13584",
+    "N": 13584,
+    "metric": "EUC_2D",
+    "category": "BONN_VLSI",
+    "ref_len": 37083,
+    "ref_is_opt": true,
+    "budget_s": 100,
+    "elapsed_s": 99.35,
+    "regime": "LARGE_FRONTIER_PATH",
+    "verified_ok": true,
+    "verified_len": 37084,
+    "delta": 1,
+    "gap_pct": 0.0027,
+    "eax_runs": [
+      37084
+    ],
+    "t_hk": 12.24,
+    "returncode": 0,
+    "verify_msg": "tsplib_suite/runs_vlsi/xvb13584.tour VALID 37084 (EUC_2D)"
+  },
+  "pjh17845": {
+    "name": "pjh17845",
+    "N": 17845,
+    "metric": "EUC_2D",
+    "category": "BONN_VLSI",
+    "ref_len": 48092,
+    "ref_is_opt": false,
+    "budget_s": 120,
+    "elapsed_s": 118.71,
+    "regime": "LARGE_FRONTIER_PATH",
+    "verified_ok": true,
+    "verified_len": 48100,
+    "delta": 8,
+    "gap_pct": 0.01663,
+    "eax_runs": [
+      48101
+    ],
+    "t_hk": 12.36,
+    "returncode": 0,
+    "verify_msg": "tsplib_suite/runs_vlsi/pjh17845.tour VALID 48100 (EUC_2D)"
+  },
+  "bby34656": {
+    "name": "bby34656",
+    "N": 34656,
+    "metric": "EUC_2D",
+    "category": "BONN_VLSI",
+    "ref_len": 99159,
+    "ref_is_opt": false,
+    "budget_s": 180,
+    "elapsed_s": 173.59,
+    "regime": "LARGE_FRONTIER_PATH",
+    "verified_ok": true,
+    "verified_len": 99182,
+    "delta": 23,
+    "gap_pct": 0.0232,
+    "eax_runs": [
+      99182
+    ],
+    "t_hk": 15.04,
+    "returncode": 0,
+    "verify_msg": "tsplib_suite/runs_vlsi/bby34656.tour VALID 99182 (EUC_2D)"
+  },
+  "fna52057": {
+    "name": "fna52057",
+    "N": 52057,
+    "metric": "EUC_2D",
+    "category": "BONN_VLSI",
+    "ref_len": 147789,
+    "ref_is_opt": false,
+    "budget_s": 240,
+    "elapsed_s": 239.24,
+    "regime": "LARGE_FRONTIER_PATH",
+    "verified_ok": true,
+    "verified_len": 147838,
+    "delta": 49,
+    "gap_pct": 0.03316,
+    "eax_runs": [
+      147840
+    ],
+    "t_hk": 20.5,
+    "returncode": 0,
+    "verify_msg": "tsplib_suite/runs_vlsi/fna52057.tour VALID 147838 (EUC_2D)"
+  }
+}

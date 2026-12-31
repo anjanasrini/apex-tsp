@@ -1,24 +1,24 @@
-#!/usr/bin/env /usr/local/bin/python3.11
+#!/usr/bin/env python3
 """APEX-TSP: Adaptive Phase-gated EAX + Exact HiGHS MILP Solver for Symmetric 2D TSP.
 
 Unified, scale-invariant, regime-adaptive CLI solver supporting EUC_2D and CEIL_2D TSPLIB
 instances from N = 500 to N = 500,000+ cities under any wall-clock budget:
 
   - Small/Medium Regime (N <= 10,000):
-      Skips Held-Karp/LKH-3 startup overhead; runs multi-seed 2-opt+Or-opt initialized
+      Skips Held-Karp / internal LK (tsp7) startup overhead; runs multi-seed 2-opt+Or-opt initialized
       entropy-preserving EAX with SMART=7 (fast SMART=2 -> deep SMART=6 + REPAIR_POL gate)
       followed by exact multi-tour HiGHS DFJ MILP recombination.
 
   - Large-Scale Regime (N > 10,000):
       Stage 0: Self-calibrating Held-Karp dual ascent (KQ=2 quadrant neighbors) + top-8 alpha graph.
-      Stage 1: Parallel rotated Hilbert/SFC + full-N 5-opt LKH-3 seeding + auto scale calibration.
+      Stage 1: Parallel rotated Hilbert/SFC + full-N 5-opt internal LK (tsp7) seeding + auto scale calibration.
       Stage 2: Entropy-preserving MULTI=1 Nagata EAX with SMART=7 two-phase adaptive Stage-2 gate.
       Stage 3: Degeneracy-aware exact HiGHS DFJ MILP (auto FREEZE_MAJ for rectilinear VLSI grids),
                ./tunnel, optional SUBINT rounding-arbitrage plateau funnels (EUC_2D), and deep
-               6-opt LKH-3 finish, gated by an independent exact TSPLIB verifier.
+               6-opt internal LK (tsp7) finish, gated by an independent exact TSPLIB verifier.
 
 Usage:
-  /usr/local/bin/python3.11 apex_tsp.py <inst.tsp> <out.tour> <seconds> [options]
+  python3 apex_tsp.py <inst.tsp> <out.tour> <seconds> [options]
 """
 import argparse, glob, json, math, os, random, shutil, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
@@ -29,6 +29,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 def read_tsp(path):
     xs, ys = [], []
     ceil2d = False
+    ewt = None
     sec = False
     name = os.path.basename(path)
     with open(path) as h:
@@ -38,8 +39,12 @@ def read_tsp(path):
                     parts = ln.split(':', 1)
                     if len(parts) == 2:
                         name = parts[1].strip()
-                if 'CEIL_2D' in ln:
-                    ceil2d = True
+                if 'EDGE_WEIGHT_TYPE' in ln:
+                    ewt = (ln.split(':', 1)[1] if ':' in ln else ln.split()[-1]).strip()
+                    if ewt == 'CEIL_2D':
+                        ceil2d = True
+                    elif ewt != 'EUC_2D':
+                        raise ValueError(f'Unsupported EDGE_WEIGHT_TYPE "{ewt}" in {path} (APEX-TSP supports EUC_2D and CEIL_2D only)')
                 if ln.startswith('NODE_COORD_SECTION'):
                     sec = True
                 continue
@@ -167,10 +172,14 @@ def generate_lkh_pool(inst, cand_f, xs, ys, ceil2d, out_dir, pop, per_tour, seed
             return out
         env = dict(os.environ, CAND=cand_f, THREADS='1', PARTS='1',
                    KOPT='5', KOPTFIX='1', KCHAIN='4', KPATCH='1', KPATCHMAX='3',
-                   SLACK=str(slack), EPSECS=f'{max(0.2, per_tour - 0.3):.2f}')
-        subprocess.run([os.path.join(HERE, 'tsp7'), inst, f'{per_tour:.2f}',
-                        str(seed_base * 10000 + k), out, sf],
-                       env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                   SLACK=str(slack), EPSECS=f'{max(0.5, per_tour - 0.5):.2f}')
+        try:
+            subprocess.run([os.path.join(HERE, 'tsp7'), inst, f'{per_tour:.2f}',
+                            str(seed_base * 10000 + k), out, sf],
+                           env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                           timeout=max(15.0, per_tour * 3.0 + 10.0))
+        except subprocess.TimeoutExpired:
+            pass
         if os.path.exists(sf):
             os.remove(sf)
         return out
@@ -213,8 +222,9 @@ def count_branch_vertices(tour_files, n):
     return sum(1 for d in deg if d >= 3), len(es)
 
 
-def run_adaptive_milp(inst, base_f, out_f, donors, xs, ys, ceil2d, time_per_round=35.0, cand_f=None):
-    if not donors:
+def run_adaptive_milp(inst, base_f, out_f, donors, xs, ys, ceil2d,
+                      time_per_round=15.0, max_total_secs=25.0, cand_f=None):
+    if not donors or max_total_secs < 1.5:
         return verify_tour(xs, ys, ceil2d, base_f)
     n = len(xs)
     branch_m, raw_e = count_branch_vertices([base_f] + donors, n)
@@ -227,9 +237,15 @@ def run_adaptive_milp(inst, base_f, out_f, donors, xs, ys, ceil2d, time_per_roun
         env['CAND_FILE'] = f'{cand_f}:6'
     if os.path.exists(out_f):
         os.remove(out_f)
-    subprocess.run([sys.executable, os.path.join(HERE, 'tourmerge_ilp.py'),
-                    inst, base_f, out_f, '0', f'{time_per_round:.0f}', '40'] + donors,
-                   env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    tpr = min(time_per_round, max(2.0, max_total_secs * 0.45))
+    max_rounds = min(20, max(2, int(max_total_secs / max(1.5, tpr * 0.6))))
+    try:
+        subprocess.run([sys.executable, os.path.join(HERE, 'tourmerge_ilp.py'),
+                        inst, base_f, out_f, '0', f'{tpr:.0f}', str(max_rounds)] + donors,
+                       env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       timeout=max_total_secs + 1.5)
+    except subprocess.TimeoutExpired:
+        pass
     if os.path.exists(out_f):
         L = verify_tour(xs, ys, ceil2d, out_f)
         if L is not None:
@@ -270,9 +286,15 @@ def main():
         n_runs = args.runs
     else:
         if n <= 10000:
-            n_runs = 3 if args.seconds >= 6.0 else 1
+            # Ensure each small-path run has enough clock to converge Stage 1+2 before splitting
+            min_small_run = max(2.2, n / 420.0)
+            milp_est = min(4.0, 0.15 * args.seconds)
+            n_runs = min(3, max(1, int((args.seconds - milp_est) / min_small_run)))
         else:
-            n_runs = 3 if args.seconds >= 240.0 else 1
+            # Scale-aware minimum single-run budget so tsp7 Epoch 0 + EAX convergence always fit
+            min_lkh_pt_est = max(2.0, n / 7500.0)
+            min_one_run = max(120.0, (80.0 * min_lkh_pt_est / max(1, args.threads)) / 0.35)
+            n_runs = min(3, max(1, int((args.seconds * 0.82) / min_one_run)))
 
     print(f'[APEX-TSP] instance={name} N={n:,} metric={metric} budget={args.seconds:.1f}s regime={regime} runs={n_runs} threads={args.threads}', flush=True)
     best_len = None
@@ -292,63 +314,79 @@ def main():
     try:
         if regime == 'SMALL_FAST_PATH':
             # Empirically proven optimal regime for N <= 10,000:
-            # Skip HK/LKH overhead, run 2-opt+Or-opt + SMART=7 adaptive EAX + exact HiGHS MILP!
+            # Skip HK / tsp7 overhead, run 2-opt+Or-opt + SMART=7 adaptive EAX + bounded exact HiGHS MILP!
             avg_e = estimate_avg_edge(xs, ys, ceil2d)
             sc = auto_scale_params(avg_e)
             pop = 80 if n <= 1500 else 100
-            milp_reserve = min(2.0, 0.12 * args.seconds) if n_runs > 1 else 0.0
-            per_run = max(0.8, (args.seconds - milp_reserve) / n_runs)
-            print(f'[Stage 1-2] 2-opt+Or-opt + SMART=7 EAX (POP={pop}, {n_runs}x {per_run:.1f}s | DESLACK={sc["deslack"]} ABORT={sc["abort"]} RPOL={sc["rpol"]})', flush=True)
+            milp_reserve = min(0.35 * args.seconds, min(max(2.5, 0.15 * args.seconds), 8.0))
+            per_run = max(0.5, (args.seconds - milp_reserve) / n_runs)
+            max_runs = args.runs if args.runs > 0 else max(n_runs, 4)
+            print(f'[Stage 1-2] 2-opt+Or-opt + SMART=7 EAX (POP={pop}, up to {max_runs}x {per_run:.1f}s | DESLACK={sc["deslack"]} ABORT={sc["abort"]} RPOL={sc["rpol"]})', flush=True)
             run_tours = []
-            for r in range(n_runs):
+            small_popdumps = []
+            last_dt = per_run
+            for r in range(max_runs):
                 rem = deadline - time.time() - milp_reserve
-                if rem < 0.6:
+                if r >= n_runs and rem < min(per_run * 0.45, max(1.2, last_dt * 0.85)):
+                    break
+                if r > 0 and rem < 0.8:
+                    break
+                run_budget = max(0.4, min(per_run, rem))
+                if deadline - time.time() <= 0.3:
                     break
                 tf = os.path.join(workdir, f'run_{r}.tour')
-                dt = run_geaxm2(args.instance, tf, pop, min(per_run, rem), args.seed + r * 101, args.threads, {
+                pd_pref = os.path.join(workdir, f'spop_r{r}_')
+                dt = run_geaxm2(args.instance, tf, pop, run_budget, args.seed + r * 101, args.threads, {
                     'SMART': '7', 'REPAIR_POL': str(sc['rpol']),
                     'DESLACK': str(sc['deslack']), 'ABORTMARGIN': str(sc['abort']),
                     'MSCAN': '0', 'SWITCH': '0.00001', 'STALL1': '20', 'STALL': '120',
                     'S2GATE_STALL': '15', 'KN': '24', 'KNM': '14',
+                    'POPDUMP': pd_pref, 'POPDUMPN': '6',
                 }, log_f=os.path.join(workdir, f'run_{r}.log'))
+                last_dt = dt
                 L = consider(tf, f'EAX_SMART7_run{r}')
                 if L is not None:
                     run_tours.append((L, tf))
+                small_popdumps.extend(sorted(glob.glob(f'{pd_pref}*.tour')))
             stage_log['eax_runs'] = [x[0] for x in run_tours]
 
-            # Exact multi-tour HiGHS MILP across all independent runs (< 0.5s for N <= 10K!)
-            if len(run_tours) >= 2:
+            # Bounded exact multi-tour HiGHS MILP (uses multi-run tours or distinct POPDUMP basins)
+            ilp_rem = max(2.0, deadline - time.time())
+            if run_tours and ilp_rem >= 1.8:
                 run_tours.sort()
                 base_f = run_tours[0][1]
                 donors = [x[1] for x in run_tours[1:]]
-                ilp_f = os.path.join(workdir, 'milp_out.tour')
-                t_m = time.time()
-                run_adaptive_milp(args.instance, base_f, ilp_f, donors, xs, ys, ceil2d, time_per_round=15.0)
-                consider(ilp_f, f'EXACT_{len(run_tours)}TOUR_MILP ({time.time()-t_m:.2f}s)')
+                if not donors and len(small_popdumps) >= 2:
+                    base_e = read_tour_edges(base_f)
+                    scored = sorted([(len(read_tour_edges(f) - base_e), f) for f in small_popdumps], reverse=True)
+                    donors = [f for d, f in scored[:2] if d >= 20]
+                if donors:
+                    ilp_f = os.path.join(workdir, 'milp_out.tour')
+                    t_m = time.time()
+                    run_adaptive_milp(args.instance, base_f, ilp_f, donors, xs, ys, ceil2d,
+                                      time_per_round=min(6.0, ilp_rem * 0.5), max_total_secs=ilp_rem)
+                    consider(ilp_f, f'EXACT_{len(donors)+1}TOUR_MILP ({time.time()-t_m:.2f}s)')
         else:
             # Large-Scale Frontier Regime (N > 10,000):
             # Stage 0: Blind self-calibrating Held-Karp + alpha-nearness graph
-            hk_cap = min(90.0, max(15.0, 0.06 * args.seconds))
+            hk_cap = min(90.0, max(12.0, 0.08 * args.seconds))
             pi_f, cand_f, t_hk = build_hk_candidates(args.instance, workdir, hk_cap)
             print(f'[Stage 0] Held-Karp (KQ=2) + top-8 alpha graph ready in {t_hk:.1f}s', flush=True)
             stage_log['t_hk'] = round(t_hk, 2)
 
-            # Choose POP and per-tour LKH budget automatically from N and remaining wall-clock
+            # Scale-aware Stage-1 tsp7 per-tour time (ALWAYS >= Epoch-0 minimum!) & adaptive POP
             rem_total = max(30.0, deadline - time.time())
-            milp_reserve = min(max(20.0, 0.12 * rem_total), 600.0)
+            milp_reserve = min(max(15.0, 0.12 * rem_total), 600.0)
             per_run_budget = max(25.0, (rem_total - milp_reserve) / n_runs)
-            if n <= 25000:
-                pop = min(200, max(100, int(per_run_budget * 1.1)))
-                lkh_pt = 1.5
-            elif n <= 50000:
-                pop = min(240, max(120, int(per_run_budget * 0.7)))
-                lkh_pt = 2.5
-            else:
-                pop = min(600, max(180, int(per_run_budget / 12.0)))
-                lkh_pt = min(16.0, max(5.0, per_run_budget * 0.22 * args.threads / max(1, pop)))
-            # Cap LKH-3 seeding to at most ~38% of per_run_budget so EAX gets >= 62%!
-            max_lkh_pt = max(0.8, 0.35 * per_run_budget * args.threads / max(1, pop))
-            lkh_pt = min(lkh_pt, max_lkh_pt)
+            min_lkh_pt = max(2.0, n / 7500.0)
+            lkh_pt = min(16.0, max(min_lkh_pt, min_lkh_pt * 1.15))
+            pop_cap = 200 if n <= 25000 else (240 if n <= 50000 else 600)
+            # Size POP so tsp7 seeding uses ~36% of per_run_budget while EVERY tour completes Epoch 0!
+            pop_target = int(0.36 * per_run_budget * args.threads / lkh_pt)
+            pop = max(48, min(pop_cap, pop_target))
+            # If POP hit floor=48 on a tight budget, allow tsp7 up to 42% of per_run_budget (never starve Epoch 0!)
+            if pop * lkh_pt / max(1, args.threads) > 0.45 * per_run_budget:
+                pop = max(36, int(0.42 * per_run_budget * args.threads / lkh_pt))
 
             avg_e_est = estimate_avg_edge(xs, ys, ceil2d)
             init_slack = auto_scale_params(avg_e_est)['slack']
@@ -368,7 +406,7 @@ def main():
                 avg_e = (best_lk / n) if best_lk else avg_e_est
                 sc = auto_scale_params(avg_e)
                 eax_secs = max(15.0, r_budget - t_lkh)
-                print(f'[Run {r}] Stage 1 LKH-3: {len(lk_tours)} tours in {t_lkh:.1f}s (sample best={best_lk:,}) -> Stage 2 EAX {eax_secs:.1f}s | DESLACK={sc["deslack"]} ABORT={sc["abort"]} RPOL={sc["rpol"]}', flush=True)
+                print(f'[Run {r}] Stage 1 tsp7: {len(lk_tours)} tours in {t_lkh:.1f}s (sample best={best_lk:,}) -> Stage 2 EAX {eax_secs:.1f}s | DESLACK={sc["deslack"]} ABORT={sc["abort"]} RPOL={sc["rpol"]}', flush=True)
 
                 tf = os.path.join(workdir, f'eax_r{r}.tour')
                 pd_pref = os.path.join(workdir, f'pop_r{r}_')
@@ -384,44 +422,55 @@ def main():
                 all_popdumps.extend(sorted(glob.glob(f'{pd_pref}*.tour')))
             stage_log['eax_runs'] = [x[0] for x in run_tours]
 
-            # Stage 3: Polish (optional), Tunnel, Degeneracy-Aware Exact HiGHS MILP, optional SUBINT, 6-opt LKH-3
+            # Stage 3: Polish (optional), Tunnel, Degeneracy-Aware Exact HiGHS MILP, optional SUBINT, 6-opt tsp7
             if best_file:
-                # 3a. Optional overlapping window polish (or auto for N >= 40K if ample time remains)
+                # 3a. Optional overlapping window polish (strictly time-bounded)
                 if args.polish and (deadline - time.time()) > 120.0:
                     pol_f = os.path.join(workdir, 'polished.tour')
                     pol_script = os.path.join(HERE, 'fast_polish_any.py')
                     if not os.path.exists(pol_script):
                         pol_script = os.path.join(HERE, 'pla85900_test', 'fast_polish_any.py')
                     if os.path.exists(pol_script):
-                        subprocess.run([sys.executable, pol_script, args.instance, best_file, pol_f, '10', '4500'],
-                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                        pol_cap = max(30.0, (deadline - time.time()) * 0.45)
+                        try:
+                            subprocess.run([sys.executable, pol_script, args.instance, best_file, pol_f, '10', '4500'],
+                                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=pol_cap)
+                        except subprocess.TimeoutExpired:
+                            pass
                         consider(pol_f, 'FAST_POLISH_ANY')
 
-                # 3b. Fast ./tunnel across all runs + POPDUMP basins
+                # 3b. Fast ./tunnel across all runs + POPDUMP basins (strictly time-bounded)
                 donors_all = [f for _, f in run_tours if f != best_file] + all_popdumps[:20]
                 if donors_all and (deadline - time.time()) > 8.0:
                     tun_f = os.path.join(workdir, 'tunnel.tour')
-                    subprocess.run([os.path.join(HERE, 'tunnel'), args.instance, best_file, tun_f] + donors_all,
-                                   env=dict(os.environ, OMP_NUM_THREADS=str(args.threads)),
-                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    tun_cap = min(25.0, max(6.0, (deadline - time.time()) * 0.25))
+                    try:
+                        subprocess.run([os.path.join(HERE, 'tunnel'), args.instance, best_file, tun_f] + donors_all,
+                                       env=dict(os.environ, OMP_NUM_THREADS=str(args.threads)),
+                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                       timeout=tun_cap)
+                    except subprocess.TimeoutExpired:
+                        pass
                     consider(tun_f, 'TUNNEL')
 
-                # 3c. Degeneracy-aware exact HiGHS MILP recombination
+                # 3c. Degeneracy-aware exact HiGHS MILP recombination (strictly time-bounded)
                 ilp_donors = [f for _, f in sorted(run_tours) if f != best_file]
                 if not ilp_donors and len(all_popdumps) >= 2:
                     # Single-run mode: pick up to 2 most distinct POPDUMP basins
                     base_e = read_tour_edges(best_file)
                     scored = sorted([(len(read_tour_edges(f) - base_e), f) for f in all_popdumps], reverse=True)
                     ilp_donors = [f for d, f in scored[:2] if d >= 300]
-                if ilp_donors and (deadline - time.time()) > 10.0:
+                if ilp_donors and (deadline - time.time()) > 8.0:
                     ilp_f = os.path.join(workdir, 'milp_out.tour')
-                    tpr = min(40.0, max(10.0, (deadline - time.time()) * 0.5))
+                    ilp_cap = min(60.0, max(8.0, (deadline - time.time()) * 0.55))
                     run_adaptive_milp(args.instance, best_file, ilp_f, ilp_donors[:3], xs, ys, ceil2d,
-                                      time_per_round=tpr, cand_f=cand_f)
+                                      time_per_round=min(25.0, ilp_cap * 0.45),
+                                      max_total_secs=ilp_cap, cand_f=cand_f)
                     consider(ilp_f, f'EXACT_MILP ({len(ilp_donors[:3])+1} tours)')
 
-                # 3d. Optional SUBINT opposite-pole rounding-arbitrage funnels (EUC_2D only)
-                if args.subint and not ceil2d and len(all_popdumps) >= 10 and (deadline - time.time()) > 60.0:
+                # 3d. Optional SUBINT opposite-pole rounding-arbitrage funnels (EUC_2D only, safe 32-bit scaled int range)
+                bbox_diag = math.hypot(max(xs) - min(xs), max(ys) - min(ys))
+                if args.subint and not ceil2d and bbox_diag < 2_000_000.0 and len(all_popdumps) >= 10 and (deadline - time.time()) > 60.0:
                     pool_s = [best_file] + [f for _, f in run_tours if f != best_file] + all_popdumps[:25]
                     pole_secs = min(90.0, (deadline - time.time()) * 0.3)
                     pos_f = os.path.join(workdir, 'sub_pos10.tour')
@@ -435,14 +484,16 @@ def main():
                         }, init_tours=pool_s)
                         consider(pf, f'SUBINT_{sub_val}')
                     pole_ilp = os.path.join(workdir, 'sub_pole_milp.tour')
-                    run_adaptive_milp(args.instance, best_file, pole_ilp, [pos_f, neg_f], xs, ys, ceil2d, time_per_round=25.0)
+                    sub_ilp_cap = min(45.0, max(8.0, (deadline - time.time()) * 0.5))
+                    run_adaptive_milp(args.instance, best_file, pole_ilp, [pos_f, neg_f], xs, ys, ceil2d,
+                                      time_per_round=min(20.0, sub_ilp_cap * 0.5), max_total_secs=sub_ilp_cap)
                     consider(pole_ilp, 'SUBINT_POLE_MILP')
 
-                # 3e. Final deep 6-opt LKH-3 finish if time remains
+                # 3e. Final deep 6-opt tsp7 finish if time remains
                 rem_end = deadline - time.time()
                 if rem_end >= 8.0:
                     lk6_secs = min(rem_end - 1.0, 60.0)
-                    lk6_f = os.path.join(workdir, 'lkh6_final.tour')
+                    lk6_f = os.path.join(workdir, 'tsp7_lk6_final.tour')
                     sc_end = auto_scale_params(best_len / n)
                     env6 = dict(os.environ, CAND=cand_f, THREADS='1', PARTS='1',
                                 KOPT='6', KOPTFIX='1', KCHAIN='5', KPATCH='1', KPATCHMAX='4',
@@ -451,12 +502,15 @@ def main():
                     subprocess.run([os.path.join(HERE, 'tsp7'), args.instance, f'{lk6_secs:.1f}',
                                     str(args.seed + 9999), lk6_f, best_file],
                                    env=env6, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                    consider(lk6_f, f'LKH6_FINAL ({lk6_secs:.0f}s)')
+                    consider(lk6_f, f'TSP7_LK6_FINAL ({lk6_secs:.0f}s)')
 
         # Final independent verification
         final_len = verify_tour(xs, ys, ceil2d, args.out_tour)
         total_t = time.time() - t_start
-        print(f'[APEX-TSP] FINAL VERIFIED: {args.out_tour} VALID {final_len:,} ({metric}) in {total_t:.2f}s', flush=True)
+        if final_len is not None:
+            print(f'[APEX-TSP] FINAL VERIFIED: {args.out_tour} VALID {final_len:,} ({metric}) in {total_t:.2f}s', flush=True)
+        else:
+            print(f'[APEX-TSP] ERROR: no valid tour produced within {total_t:.2f}s budget', file=sys.stderr, flush=True)
         summary = {
             'instance': name, 'N': n, 'metric': metric, 'regime': regime,
             'budget_s': args.seconds, 'elapsed_s': round(total_t, 2),

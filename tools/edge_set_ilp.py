@@ -1,6 +1,7 @@
-#!/usr/bin/env /usr/local/bin/python3.11
+#!/usr/bin/env python3
 """Exact DFJ Branch-and-Cut MILP over base.tour union ANY extra edge list (u v 0-based).
-Usage: /usr/local/bin/python3.11 edge_set_ilp.py inst.tsp base.tour out.tour edge_file.txt time_per_round max_rounds [lp_rounds]
+Supports symmetric EUC_2D instances (used for Mona Lisa 100K restricted-subgraph optimality proofs).
+Usage: python3 tools/edge_set_ilp.py inst.tsp base.tour out.tour edge_file.txt time_per_round max_rounds [lp_rounds]
 """
 import sys, os, math, time
 import numpy as np

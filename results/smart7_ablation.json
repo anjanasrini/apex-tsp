@@ -1,0 +1,41 @@
+{
+  "experiment": "Controlled paired Stage-2 fork ablation (STAGE2=1, POP=240, seeds 401 & 402, 300s each) from the exact same saved Stage-1-converged handoff populations used in part2_results.json (Table 3).",
+  "part2_SMART7": {
+    "pla85900_stage2": [
+      {
+        "seed": 401,
+        "stage1_handoff": 142408936,
+        "len": 142398396,
+        "gain": 10540,
+        "time": 300.15,
+        "last_gen": "202.8 stage 2B (SMART=6 + REPAIR_POL=586) at gen 789 best=142398402"
+      },
+      {
+        "seed": 402,
+        "stage1_handoff": 142408936,
+        "len": 142398396,
+        "gain": 10540,
+        "time": 300.19,
+        "last_gen": "216.2 stage 2B (SMART=6 + REPAIR_POL=586) at gen 844 best=142398402"
+      }
+    ],
+    "monalisa100K_stage2": [
+      {
+        "seed": 401,
+        "stage1_handoff": 5758038,
+        "len": 5757646,
+        "gain": 392,
+        "time": 300.36,
+        "last_gen": "217.2 stage 2B (SMART=6 + REPAIR_POL=20) at gen 145 best=5757662"
+      },
+      {
+        "seed": 402,
+        "stage1_handoff": 5758038,
+        "len": 5757639,
+        "gain": 399,
+        "time": 300.4,
+        "last_gen": "217.3 stage 2B (SMART=6 + REPAIR_POL=20) at gen 145 best=5757676"
+      }
+    ]
+  }
+}
